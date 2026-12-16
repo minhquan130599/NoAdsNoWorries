@@ -1,0 +1,53 @@
+name: Publish signed Android test builds
+on:
+  push:
+    branches: [publish/android-v0.1.0-v0.3.0]
+    paths: ['release-input/READY']
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify APKs and publish matching releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd release-input
+          echo '3c3db88864289fcfd7b022b80751dba7477a203d98584fbbbd7b856b0ffbc111  NoAdsNoWorries-0.1.0.apk' | sha256sum -c -
+          git cat-file -e 'd1c2f453e0d694c5610b79c145dfde84460936de^{commit}'
+          if git rev-parse --verify --quiet 'refs/tags/v0.1.0' >/dev/null; then test "$(git rev-list -n 1 'v0.1.0')" = 'd1c2f453e0d694c5610b79c145dfde84460936de'; fi
+          echo '9b4ab12b066736ba808549617d07d9d1a3d19cac08850ab182a5112f226a417e  NoAdsNoWorries-0.2.0.apk' | sha256sum -c -
+          git cat-file -e '5d6824b3d12ca665fae3ac6cbab0843489b08601^{commit}'
+          if git rev-parse --verify --quiet 'refs/tags/v0.2.0' >/dev/null; then test "$(git rev-list -n 1 'v0.2.0')" = '5d6824b3d12ca665fae3ac6cbab0843489b08601'; fi
+          echo '4689f2e5ab2413dbd2d63d9b627112b2f86020200eb2e1bbfe3284f95fbdabbe  NoAdsNoWorries-0.3.0.apk' | sha256sum -c -
+          git cat-file -e '62f709387a19acbd656dec163526a2b52ddcfb5b^{commit}'
+          if git rev-parse --verify --quiet 'refs/tags/v0.3.0' >/dev/null; then test "$(git rev-list -n 1 'v0.3.0')" = '62f709387a19acbd656dec163526a2b52ddcfb5b'; fi
+          publish() {
+            version="$1"; commit="$2"; digest="$3"; notes="$4"
+            tag="v$version"; file="NoAdsNoWorries-$version.apk"
+            if gh release view "$tag" >/dev/null 2>&1; then
+              if ! gh release view "$tag" --json assets --jq '.assets[].name' | grep -Fxq "$file"; then
+                gh release upload "$tag" "$file"
+              fi
+            else
+              gh release create "$tag" "$file" --target "$commit" --prerelease --title "NoAdsNoWorries $tag" --notes "$notes
+
+          Bản thử nghiệm Android 8.0 trở lên, ký bằng khóa debug. Chưa xác minh phát video trên thiết bị thật.
+
+          SHA-256: $digest"
+            fi
+            gh release download "$tag" --pattern "$file" --dir verified
+            echo "$digest  verified/$file" | sha256sum -c -
+            gh release view "$tag" --json url --jq '.url'
+          }
+          publish '0.1.0' 'd1c2f453e0d694c5610b79c145dfde84460936de' '3c3db88864289fcfd7b022b80751dba7477a203d98584fbbbd7b856b0ffbc111' 'Tìm kiếm, nhận liên kết chia sẻ, lưu video và SponsorBlock.'
+          publish '0.2.0' '5d6824b3d12ca665fae3ac6cbab0843489b08601' '9b4ab12b066736ba808549617d07d9d1a3d19cac08850ab182a5112f226a417e' 'Cải thiện lựa chọn chất lượng, nguồn phát dự phòng và vị trí xem.'
+          publish '0.3.0' '62f709387a19acbd656dec163526a2b52ddcfb5b' '4689f2e5ab2413dbd2d63d9b627112b2f86020200eb2e1bbfe3284f95fbdabbe' 'Thêm phát nền, nghe khi khóa màn hình, điều khiển đa phương tiện và cửa sổ nổi.'
