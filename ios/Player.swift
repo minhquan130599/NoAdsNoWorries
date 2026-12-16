@@ -37,6 +37,7 @@ final class Studio: NSObject, ObservableObject, WKNavigationDelegate {
     }
     override init() {
         super.init()
+        installAdFilter()
         search.navigationDelegate = self
         player.navigationDelegate = self
         observation = search.observe(\.url, options: [.new]) { [weak self] web, _ in
@@ -45,6 +46,22 @@ final class Studio: NSObject, ObservableObject, WKNavigationDelegate {
                       let item = Video.parse(url.absoluteString) else { return }
                 self.open(item)
             }
+        }
+    }
+    // Scope the rules to third-party web requests. Do not filter first-party video segments.
+    private func installAdFilter() {
+        let domains = ["doubleclick.net","googlesyndication.com","googleadservices.com"]
+        let rules: [[String:Any]] = domains.map { domain in
+            let host = domain.replacingOccurrences(of: ".",with: "[.]")
+            let trigger: [String:Any] = ["url-filter":"^https?://([^/]+[.])?" + host + "/", "load-type":["third-party"]]
+            return ["trigger":trigger,"action":["type":"block"]]
+        }
+        guard let data = try? JSONSerialization.data(withJSONObject: rules),
+              let encoded = String(data:data,encoding:.utf8) else { return }
+        WKContentRuleListStore.default().compileContentRuleList(forIdentifier:"NoAdsThirdParty1",encodedContentRuleList:encoded) { [weak self] list, _ in
+            guard let self else { return }
+            guard let list else { self.message="Không thể khởi tạo bộ lọc quảng cáo web.";return }
+            for web in [self.player,self.search] { web.configuration.userContentController.add(list) }
         }
     }
     func navigationAllowed(_ url: URL) -> Bool {

@@ -1,6 +1,6 @@
 # NoAdsNoWorries cho iPhone và iPad
 
-Bản thử nghiệm 1.0.0 nhắm iOS và iPadOS 16 trở lên. Mã SwiftUI nằm trong thư mục `ios`. Phần tìm kiếm và phát nhúng trang di động YouTube bằng WebKit. Trình phát web có thể hiển thị quảng cáo và yêu cầu tương tác để phát. Không có máy chủ trung gian hoặc khóa API riêng.
+Bản thử nghiệm 1.0.0 nhắm iOS và iPadOS 16 trở lên. Mã SwiftUI nằm trong thư mục `ios`. Phần tìm kiếm và phát nhúng trang di động YouTube bằng WebKit. Bộ lọc WebKit áp dụng cho yêu cầu bên thứ ba tới doubleclick.net, googlesyndication.com và googleadservices.com. Trình phát web có thể hiển thị quảng cáo và yêu cầu tương tác để phát. Không có máy chủ trung gian hoặc khóa API riêng.
 
 ## Chạy trên Simulator
 

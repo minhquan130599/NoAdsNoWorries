@@ -102,7 +102,7 @@ struct Home: View {
     private var explore: some View {
         VStack {
             HStack {
-                TextField("Tìm video hoặc dán link",text:$query).focused($focus).submitLabel(.search).onSubmit{model.submit(query)}
+                TextField("Tìm video hoặc dán link",text:$query,prompt:Text("Tìm video hoặc dán link").foregroundColor(.white.opacity(0.78))).focused($focus).submitLabel(.search).onSubmit{model.submit(query)}
                 Button { focus=false;model.submit(query) } label: { Image(systemName:"arrow.right.circle.fill").font(.title2) }.accessibilityLabel("Tìm kiếm")
                 if model.searching { Button("Xong"){ model.search.pauseAllMediaPlayback(completionHandler:nil);model.searching=false;query="" } }
             }.modifier(Glass())
@@ -110,12 +110,16 @@ struct Home: View {
             else {
                 ScrollView {
                     VStack(alignment:.leading,spacing:14){
-                        Text("Khám phá").font(.title.bold())
+                        Button {
+                            query="Nhạc Lofi Việt thư giãn"
+                            model.submit(query)
+                        } label: { FeatureCover(skin:skin) }.buttonStyle(.plain)
+                        Text("Theo chủ đề").font(.title2.bold())
                         LazyVGrid(columns:[GridItem(.flexible()),GridItem(.flexible())],spacing:12){
-                            ForEach(["Lofi thư giãn","Acoustic","Du lịch","Thiên nhiên","Vũ trụ","Podcast"],id:\.self){ text in
-                                Button { query=text;model.submit(text) } label: {
-                                    Text(text).bold().frame(maxWidth:.infinity,minHeight:72).background(LinearGradient(colors:skin.colors.map{$0.opacity(0.42)},startPoint:.topLeading,endPoint:.bottomTrailing),in:RoundedRectangle(cornerRadius:22))
-                                }.foregroundStyle(.white)
+                            ForEach(Topic.allCases,id:\.self){ topic in
+                                Button { query=topic.rawValue;model.submit(query) } label: {
+                                    TopicCard(topic:topic)
+                                }.buttonStyle(.plain)
                             }
                         }
                         if !hidden && !model.shelf.recent.isEmpty {
@@ -200,11 +204,79 @@ struct Home: View {
                     Toggle("Không lưu lịch sử trong app",isOn:$hidden)
                     Toggle("Tự phát trong danh sách",isOn:$autoplay)
                     Toggle("SponsorBlock",isOn:$sponsor).onChange(of:sponsor){ _ in model.loadSponsors() }
-                    Text("SponsorBlock gửi mã video tới sponsor.ajay.app để tua qua phần tài trợ được đánh dấu. Trình phát web YouTube có thể hiển thị quảng cáo.").font(.footnote)
+                    Text("Bộ lọc web giới hạn yêu cầu tới một số mạng quảng cáo bên thứ ba. SponsorBlock gửi mã video tới sponsor.ajay.app để tua qua phần tài trợ được đánh dấu. Trình phát web YouTube có thể hiển thị quảng cáo.").font(.footnote)
                 }.modifier(Glass())
                 Link("Kiểm tra bản mới",destination:URL(string:"https://github.com/minhquan130599/NoAdsNoWorries/releases")!)
                 Text("NoAdsNoWorries 1.0.0").font(.caption)
             }
         }
+    }
+}
+
+private struct FeatureCover: View {
+    let skin: Skin
+    var body: some View {
+        let accent = skin.colors[2]
+        ZStack(alignment:.leading) {
+            LinearGradient(colors:[skin.colors[0].opacity(0.45),skin.colors[1],accent],startPoint:.topLeading,endPoint:.bottomTrailing)
+            RadialGradient(colors:[.pink.opacity(0.85),.clear],center:.center,startRadius:2,endRadius:165)
+            Canvas { context, size in
+                for layer in 0..<3 {
+                    var path = Path()
+                    path.move(to:CGPoint(x:0,y:size.height))
+                    for i in 0...65 {
+                        let t = Double(i)/65
+                        let v = sin(t*10+Double(layer)) * 0.056 + 0.65 + Double(layer)*0.12
+                        path.addLine(to:CGPoint(x:size.width*t,y:size.height*v))
+                    }
+                    path.addLine(to:CGPoint(x:size.width,y:size.height))
+                    path.closeSubpath()
+                    context.fill(path,with:.color(.black.opacity(0.24)))
+                }
+            }
+            LinearGradient(colors:[.black.opacity(0.5),.clear],startPoint:.leading,endPoint:.trailing)
+            GeometryReader { geo in
+                let diameter = min(geo.size.height*1.21,geo.size.width*0.66)
+                ZStack {
+                    Circle().fill(AngularGradient(colors:[.black,.indigo,.black,.gray,.black,.purple.opacity(0.9),.black],center:.center))
+                    ForEach(0..<22,id:\.self) { i in
+                        Circle().stroke(.white.opacity(0.11),lineWidth:0.6).padding(CGFloat(i)*diameter*0.014)
+                    }
+                    Circle().fill(LinearGradient(colors:[.white,accent,skin.colors[0]],startPoint:.topLeading,endPoint:.bottomTrailing)).frame(width:diameter*0.35)
+                    Circle().fill(.black).frame(width:diameter*0.065)
+                }.frame(width:diameter,height:diameter).shadow(radius:8).position(x:geo.size.width*0.83,y:geo.size.height*0.46)
+            }
+            VStack(alignment:.leading,spacing:17){
+                Label("GỢI Ý HÔM NAY",systemImage:"waveform").font(.caption2.bold()).tracking(1)
+                Text("Lofi thư giãn").font(.title2.bold()).lineLimit(1).minimumScaleFactor(0.7)
+                Label("Khám phá",systemImage:"arrow.up.right").font(.caption.bold()).padding(.horizontal,14).padding(.vertical,9).background(.thinMaterial,in:Capsule())
+            }.padding(18).shadow(radius:4)
+        }.frame(height:176).clipShape(RoundedRectangle(cornerRadius:26)).overlay(RoundedRectangle(cornerRadius:26).stroke(.white.opacity(0.36)))
+    }
+}
+
+private enum Topic: String, CaseIterable {
+    case acoustic = "Acoustic", travel = "Du lịch", space = "Vũ trụ", nature = "Thiên nhiên", podcast = "Podcast", focus = "Tập trung"
+    var style: (String,Color,Color) {
+        switch self {
+        case .acoustic: return ("waveform",.pink,.orange)
+        case .travel: return ("sun.horizon.fill",.orange,.indigo)
+        case .space: return ("moon.stars.fill",.indigo,.purple)
+        case .nature: return ("leaf.fill",.teal,.green)
+        case .podcast: return ("mic.fill",.purple,.pink)
+        case .focus: return ("headphones",.blue,.teal)
+        }
+    }
+}
+private struct TopicCard: View {
+    let topic: Topic
+    var body: some View {
+        let (symbol,first,second)=topic.style
+        ZStack {
+            LinearGradient(colors:[first.opacity(0.68),second.opacity(0.68)],startPoint:.topLeading,endPoint:.bottomTrailing)
+            Image(systemName:symbol).font(.system(size:54,weight:.medium)).foregroundStyle(.white.opacity(0.65)).offset(x:22,y:-13)
+            LinearGradient(colors:[.clear,.black.opacity(0.72)],startPoint:.top,endPoint:.bottom)
+            Text(topic.rawValue).font(.headline).frame(maxWidth:.infinity,maxHeight:.infinity,alignment:.bottomLeading).padding(13)
+        }.frame(height:104).clipShape(RoundedRectangle(cornerRadius:21)).overlay(RoundedRectangle(cornerRadius:21).stroke(.white.opacity(0.24)))
     }
 }
