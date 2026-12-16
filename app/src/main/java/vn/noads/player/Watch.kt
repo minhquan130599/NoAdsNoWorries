@@ -12,146 +12,59 @@ import androidx.compose.ui.platform.*
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.*
 import androidx.compose.ui.viewinterop.AndroidView
-import androidx.lifecycle.*
 import androidx.media3.common.*
 import androidx.media3.common.util.UnstableApi
-import androidx.media3.datasource.DefaultHttpDataSource
-import androidx.media3.exoplayer.ExoPlayer
-import androidx.media3.exoplayer.source.*
 import androidx.media3.ui.PlayerView
-import kotlinx.coroutines.*
 
 @androidx.annotation.OptIn(UnstableApi::class)
 @Composable
-fun Watch(id: String, sponsors: Boolean, saved: Boolean, toggle: (Clip) -> Unit, back: () -> Unit) {
+fun Watch(
+    service: PlaybackService,
+    id: String,
+    sponsors: Boolean,
+    saved: Boolean,
+    toggle: (Clip) -> Unit,
+    back: () -> Unit,
+) {
     val ctx = LocalContext.current
-    val lifecycle = (ctx as LifecycleOwner).lifecycle
-    val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
-    val player = remember {
-        ExoPlayer.Builder(ctx).build().apply {
-            setAudioAttributes(AudioAttributes.DEFAULT, true)
-            setHandleAudioBecomingNoisy(true)
-        }
-    }
-    var playback by remember { mutableStateOf<Playback?>(null) }
-    var failure by remember { mutableStateOf("") }
-    var status by remember { mutableStateOf("") }
-    var index by remember { mutableIntStateOf(0) }
-    var attempt by remember { mutableIntStateOf(0) }
-    var pending by remember { mutableStateOf(true) }
+    val activity = ctx as MainActivity
     val prefs = remember { ctx.getSharedPreferences("local", android.content.Context.MODE_PRIVATE) }
-    val keepPosition by rememberUpdatedState(saved)
-    var position by remember {
-        mutableLongStateOf(if (saved) prefs.getLong("pos." + id, 0L) else 0L)
-    }
-    fun savePosition() {
-        if (keepPosition && !player.isCurrentMediaItemLive && player.duration > 0) {
-            val current = player.currentPosition
-            val mark = PlaybackPolicy.bookmark(current, player.duration)
-            prefs.edit().putLong("pos." + id, mark).apply()
-        }
-    }
-    val factory = remember {
-        DefaultMediaSourceFactory(
-            DefaultHttpDataSource.Factory()
-                .setUserAgent(
-                    "Mozilla/5.0 (Linux; Android) AppleWebKit/537.36 Chrome/131.0 Mobile Safari/537.36"
-                )
-        )
-    }
-    val tried = remember { mutableSetOf<Int>() }
-    fun start(source: Source) {
-        tried.add(index)
-        failure = ""
-        val media = MediaItem.Builder().setUri(source.url)
-        if (source.hls) media.setMimeType(MimeTypes.APPLICATION_M3U8)
-        val main = factory.createMediaSource(media.build())
-        val combined =
-            source.audio?.let {
-                MergingMediaSource(main, factory.createMediaSource(MediaItem.fromUri(it)))
-            } ?: main
-        if (source.hls && position == 0L) player.setMediaSource(combined)
-        else player.setMediaSource(combined, position)
-        player.prepare()
-        player.playWhenReady = lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
-    }
+    var background by remember { mutableStateOf(prefs.getBoolean("background", true)) }
+    val player = service.player
+    var playing by remember { mutableStateOf(player.isPlaying) }
     DisposableEffect(player) {
-        val observer = LifecycleEventObserver { _, e ->
-            if (e == Lifecycle.Event.ON_PAUSE) {
-                savePosition()
-                player.pause()
-            }
-        }
-        lifecycle.addObserver(observer)
         val listener =
             object : Player.Listener {
-                override fun onPlayerError(error: PlaybackException) {
-                    val options = playback?.choices.orEmpty()
-                    val next = PlaybackPolicy.next(options.size, index, tried)
-                    if (next != null) {
-                        position = player.currentPosition.coerceAtLeast(0)
-                        index = next
-                        start(options[index])
-                    } else
-                        failure = "Không phát được luồng này. Hãy thử lại hoặc mở video bên ngoài."
+                override fun onIsPlayingChanged(isPlaying: Boolean) {
+                    playing = isPlaying
                 }
             }
         player.addListener(listener)
-        onDispose {
-            savePosition()
-            lifecycle.removeObserver(observer)
-            player.removeListener(listener)
-            player.release()
-        }
+        onDispose { player.removeListener(listener) }
     }
-    LaunchedEffect(attempt) {
-        failure = ""
-        pending = true
-        tried.clear()
-        index = 0
-        try {
-            val result = withContext(Dispatchers.IO) { VideoSource.load(id) }
-            playback = result
-            if (result.choices.isEmpty()) failure = "Video này chưa có luồng tương thích."
-            else start(result.choices.first())
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            failure = "Không tải được video. Video có thể bị giới hạn hoặc nguồn phát đã thay đổi."
-        } finally {
-            pending = false
-        }
-    }
-    LaunchedEffect(sponsors, playback) {
-        if (!sponsors || playback == null) return@LaunchedEffect
-        val ranges =
-            try {
-                withContext(Dispatchers.IO) { VideoSource.sponsors(id) }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                status = "SponsorBlock tạm thời không khả dụng."
-                return@LaunchedEffect
-            }
-        status =
-            if (ranges.isEmpty()) "Chưa có đoạn tài trợ được đánh dấu."
-            else "SponsorBlock • ${ranges.size} đoạn tài trợ"
-        while (ranges.isNotEmpty()) {
-            delay(400)
-            if (
-                player.isPlaying &&
-                    player.isCurrentMediaItemSeekable &&
-                    !player.isCurrentMediaItemLive
-            ) {
-                Rules.skip(player.currentPosition, ranges)?.let {
-                    if (it <= player.duration) player.seekTo(it)
-                }
-            }
-        }
-    }
-    val wide = landscape && !pending && failure.isEmpty()
+    LaunchedEffect(id, saved) { service.open(id, saved, sponsors) }
+    val pending = service.pending
+    val failure = service.failure
+    val playback = service.playback
+    val index = service.index
+    val status = service.status
+    val wide =
+        activity.mini ||
+            (LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE &&
+                !pending &&
+                failure.isEmpty())
     Column(Modifier.fillMaxSize()) {
-        if (!wide) TextButton(onClick = back) { Text("‹   Quay lại") }
+        if (!wide)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                TextButton(onClick = back) { Text("‹   Quay lại") }
+                if (activity.canFloat)
+                    TextButton(
+                        enabled = playback != null && failure.isEmpty(),
+                        onClick = { activity.floatPlayer() },
+                    ) {
+                        Text("Cửa sổ nổi")
+                    }
+            }
         AndroidView(
             factory = {
                 PlayerView(it).also { view ->
@@ -159,6 +72,12 @@ fun Watch(id: String, sponsors: Boolean, saved: Boolean, toggle: (Clip) -> Unit,
                     view.setShowBuffering(PlayerView.SHOW_BUFFERING_WHEN_PLAYING)
                 }
             },
+            update = { view ->
+                view.useController = !activity.mini
+                view.keepScreenOn = playing && !activity.mini
+            },
+            onReset = null,
+            onRelease = { it.player = null },
             modifier =
                 if (wide) Modifier.fillMaxSize() else Modifier.fillMaxWidth().aspectRatio(16f / 9),
         )
@@ -188,12 +107,7 @@ fun Watch(id: String, sponsors: Boolean, saved: Boolean, toggle: (Clip) -> Unit,
                                 return@forEachIndexed
                             FilterChip(
                                 selected = source.height == item.choices.getOrNull(index)?.height,
-                                onClick = {
-                                    position = player.currentPosition.coerceAtLeast(0)
-                                    tried.clear()
-                                    index = i
-                                    start(source)
-                                },
+                                onClick = { service.select(i) },
                                 label = {
                                     Text(
                                         if (source.hls) "Tự động"
@@ -203,23 +117,42 @@ fun Watch(id: String, sponsors: Boolean, saved: Boolean, toggle: (Clip) -> Unit,
                             )
                         }
                     }
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                    ) {
+                        Column(Modifier.weight(1f)) {
+                            Text("Phát nền")
+                            Text("Tiếp tục nghe khi khóa màn hình", color = muted, fontSize = 12.sp)
+                        }
+                        Switch(
+                            checked = background,
+                            onCheckedChange = {
+                                background = it
+                                prefs.edit().putBoolean("background", it).apply()
+                            },
+                        )
+                    }
                     Button(onClick = { toggle(item.clip) }) {
                         Text(if (saved) "Bỏ lưu" else "Lưu video")
                     }
                 }
                 if (failure.isNotBlank()) {
                     Text(failure, color = MaterialTheme.colorScheme.error)
-                    Button(onClick = { attempt++ }) { Text("Thử lại") }
+                    Button(onClick = { service.open(id, saved, sponsors, true) }) {
+                        Text("Thử lại")
+                    }
                 }
                 if (!pending)
                     OutlinedButton(
                         onClick = {
                             runCatching {
+                                    player.pause()
                                     ctx.startActivity(
                                         Intent(Intent.ACTION_VIEW, Uri.parse(Rules.url(id)))
                                     )
                                 }
-                                .onFailure { failure = "Không có ứng dụng mở liên kết." }
+                                .onFailure { service.failure = "Không có ứng dụng mở liên kết." }
                         }
                     ) {
                         Text("Mở bên ngoài")

@@ -1,4 +1,4 @@
-# NoAdsNoWorries • Android 0.2.0
+# NoAdsNoWorries • Android 0.3.0
 
 Trình xem video độc lập, giao diện tiếng Việt. Bản thử nghiệm dành cho Android 8.0 trở lên. Ứng dụng không cần đăng nhập, VPN, root, máy chủ riêng hay thay đổi modem. Không sửa ứng dụng YouTube chính thức và không lọc mạng cho ứng dụng khác.
 
@@ -9,11 +9,18 @@ Trình xem video độc lập, giao diện tiếng Việt. Bản thử nghiệm 
 3. Bấm **Lưu video** để giữ liên kết và vị trí xem trên máy. Không tải tệp video. Bấm **Bỏ** trong mục **Đã lưu** để xóa.
 4. Bật **Cài đặt → SponsorBlock** nếu muốn tự tua qua phần tài trợ đã được cộng đồng đánh dấu. Tính năng này độc lập với quảng cáo được nền tảng phân phối.
 
+## Phát nền và cửa sổ nổi
+
+- Khi **Phát nền** bật (mặc định), hãy đợi video bắt đầu phát rồi bấm Home hoặc khóa màn hình. Dùng điều khiển đa phương tiện để tạm dừng hoặc tiếp tục. Chạm thông báo để về ứng dụng.
+- Tắt **Phát nền** dưới video nếu muốn tự tạm dừng khi chuyển ứng dụng hoặc khóa màn hình.
+- Ở màn hình dọc, chọn **Cửa sổ nổi** để vào Picture-in-Picture nếu thiết bị hỗ trợ và đã cấp quyền này. Dùng điều khiển hệ thống để phóng to lại. Đóng cửa sổ nổi sẽ tạm dừng.
+- **Quay lại** từ trình phát hoặc vuốt bỏ ứng dụng khỏi danh sách gần đây sẽ dừng video. Không cần máy tính, modem tùy biến hay tài khoản Google.
+
 ## Quyền riêng tư và phạm vi
 
-Ứng dụng chỉ khai báo quyền Internet trong manifest chính. Thư viện phụ thuộc có thể bổ sung quyền kiểm tra mạng. Tìm kiếm, hình thu nhỏ và video được tải trực tiếp từ nhà cung cấp. SponsorBlock mặc định tắt. Khi bật, ứng dụng gửi mã video đến sponsor.ajay.app. Không cần cung cấp mật khẩu, cookie hay chứng chỉ. Dữ liệu lưu cục bộ không đồng bộ với tài khoản Google.
+Ứng dụng dùng Internet, kiểm tra trạng thái mạng, quyền dịch vụ phát đa phương tiện và giữ CPU hoạt động khi phát. Tên video và kênh có thể hiện trên màn hình khóa. Tìm kiếm, hình thu nhỏ và video được tải trực tiếp từ nhà cung cấp. SponsorBlock mặc định tắt. Khi bật, ứng dụng gửi mã video đến sponsor.ajay.app. Không cần cung cấp mật khẩu, cookie hay chứng chỉ. Dữ liệu lưu cục bộ không đồng bộ với tài khoản Google.
 
-Nguồn phát phụ thuộc vào NewPipeExtractor và dịch vụ bên ngoài. Video yêu cầu đăng nhập, hạn chế khu vực, một số luồng trực tiếp hoặc định dạng đặc biệt có thể không mở được. Bản thử nghiệm chưa có chức năng chạy nền, cửa sổ nổi, tải ngoại tuyến, lọc DNS hệ thống hay đồng bộ kênh. Ứng dụng tạm dừng khi ra nền. Không cam kết loại bỏ toàn bộ quảng cáo.
+Nguồn phát phụ thuộc vào NewPipeExtractor và dịch vụ bên ngoài. Video yêu cầu đăng nhập, hạn chế khu vực, một số luồng trực tiếp hoặc định dạng đặc biệt có thể không mở được. Bản thử nghiệm chưa có tải ngoại tuyến, lọc DNS hệ thống hay đồng bộ kênh. Không cam kết loại bỏ toàn bộ quảng cáo.
 
 ## Biên dịch
 
@@ -30,7 +37,9 @@ Trên Windows dùng gradlew.bat. APK thử nghiệm ở app/build/outputs/apk/de
 - MainActivity.kt quản lý giao diện Compose, tìm kiếm, chia sẻ, lưu liên kết trên máy.
 - Rules.kt kiểm tra liên kết và xác định vị trí kết thúc đoạn tài trợ. Bộ kiểm thử ở RulesTest.kt.
 - VideoSource.kt cô lập NewPipeExtractor, OkHttp và API SponsorBlock.
-- Watch.kt dùng Media3 để phát luồng có sẵn âm thanh, ghép luồng âm thanh riêng hoặc phát HLS.
+- PlaybackService.kt quản lý MediaSession, ExoPlayer, chuyển nguồn, lưu vị trí và SponsorBlock kể cả khi giao diện thu nhỏ.
+- Watch.kt hiển thị điều khiển và gắn màn hình phát vào dịch vụ. PlaybackPolicy.kt chọn nguồn, giới hạn số lần thử và tính tỷ lệ cửa sổ nổi.
+- Xem [kiểm thử trên điện thoại](TESTING.md) và [thay đổi](CHANGELOG.md).
 
 ## Giấy phép và mã nguồn
 

@@ -1,0 +1,23 @@
+# Kiểm thử NoAdsNoWorries 0.3.0
+
+## Tự động
+
+Chạy `./gradlew testDebugUnitTest assembleDebug` với JDK 17 và Android SDK 35. Báo cáo HTML nằm tại `app/build/reports/tests/testDebugUnitTest/index.html`. Các kiểm thử JVM bao phủ việc nhận liên kết, mốc SponsorBlock, chọn nguồn dự phòng, lưu vị trí và giới hạn tỷ lệ PiP. Chúng không xác nhận được phát âm thanh, giao diện hay hành vi hệ điều hành.
+
+## Kiểm tra thực tế trên thiết bị
+
+Dùng một video công khai không yêu cầu đăng nhập. Lặp lại với WiFi và dữ liệu di động nếu một mạng bị lỗi. Khi báo lỗi, ghi phiên bản Android, model điện thoại, thao tác và mã lỗi. Không gửi cookie hoặc URL nguồn phát tạm thời.
+
+| Thao tác | Kết quả mong đợi |
+| --- | --- |
+| Tìm theo từ khóa rồi mở video | Có hình và âm thanh đồng bộ, tua được |
+| Chọn video từ menu Chia sẻ của YouTube | Mở đúng video và dừng video cũ |
+| Chuyển độ phân giải khi đang tạm dừng | Giữ vị trí và trạng thái tạm dừng |
+| Bật phát nền, đợi video chạy rồi bấm Home, khóa màn hình 60 giây | Âm thanh tiếp tục. Điều khiển hệ thống hoạt động |
+| Chạm thông báo phát | Trở lại đúng video, không phát hai luồng |
+| Tắt phát nền và bấm Home | Tạm dừng, mở lại và bấm phát để tiếp tục |
+| Mở cửa sổ nổi ở chế độ dọc, đổi ứng dụng, phóng to lại | Video vẫn phát, vị trí liên tục, tỷ lệ hợp lý |
+| Đóng PiP hoặc quay lại danh sách | Không còn âm thanh ngoài ý muốn |
+| Lưu video, xem một đoạn rồi quay lại và mở lại | Tiếp tục từ vị trí đã lưu nếu chưa gần cuối |
+| Bật SponsorBlock với video đã đánh dấu | Tự tua qua đoạn tài trợ. Nếu API lỗi, phát vẫn tiếp tục |
+| Tắt mạng, mở video, bật lại mạng rồi thử lại | Hiện lỗi, có thể thử lại hoặc mở bên ngoài |

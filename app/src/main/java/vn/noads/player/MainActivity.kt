@@ -1,7 +1,13 @@
 package vn.noads.player
 
+import android.app.PictureInPictureParams
 import android.content.*
+import android.content.pm.PackageManager
+import android.content.res.Configuration
 import android.os.Bundle
+import android.os.IBinder
+import android.util.Rational
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.*
 import androidx.activity.enableEdgeToEdge
@@ -35,6 +41,71 @@ val ink = Color(0xFF10181F)
 val rounded = RoundedCornerShape(18.dp)
 
 class MainActivity : ComponentActivity() {
+    var mini by mutableStateOf(false)
+        private set
+
+    var service by mutableStateOf<PlaybackService?>(null)
+        private set
+
+    private var bound = false
+    private val connection =
+        object : ServiceConnection {
+            override fun onServiceConnected(name: ComponentName, binder: IBinder) {
+                val playback = (binder as PlaybackService.LocalBinder).service
+                playback.visible =
+                    lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED)
+                service = playback
+            }
+
+            override fun onServiceDisconnected(name: ComponentName) {
+                service = null
+            }
+        }
+    val canFloat
+        get() = packageManager.hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE)
+
+    fun floatPlayer() {
+        val size = service?.player?.videoSize ?: return
+        val ratio = PlaybackPolicy.ratio(size.width, size.height)
+        val params = PictureInPictureParams.Builder().setAspectRatio(Rational(ratio, 1000)).build()
+        if (!runCatching { enterPictureInPictureMode(params) }.getOrDefault(false))
+            Toast.makeText(
+                    this,
+                    "Hãy cho phép cửa sổ nổi trong cài đặt Android.",
+                    Toast.LENGTH_LONG,
+                )
+                .show()
+    }
+
+    override fun onPictureInPictureModeChanged(enabled: Boolean, config: Configuration) {
+        super.onPictureInPictureModeChanged(enabled, config)
+        mini = enabled
+    }
+
+    override fun onStart() {
+        super.onStart()
+        service?.visible = true
+    }
+
+    override fun onStop() {
+        service?.let {
+            it.visible = false
+            it.savePosition()
+            if (
+                !getSharedPreferences("local", MODE_PRIVATE).getBoolean("background", true) ||
+                    isInPictureInPictureMode
+            )
+                it.player.pause()
+        }
+        super.onStop()
+    }
+
+    override fun onDestroy() {
+        if (isFinishing) service?.closeVideo()
+        if (bound) unbindService(connection)
+        super.onDestroy()
+    }
+
     private var shared by mutableStateOf<String?>(null)
 
     private fun receive(i: Intent) {
@@ -50,6 +121,13 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        mini = isInPictureInPictureMode
+        bound =
+            bindService(
+                Intent(this, PlaybackService::class.java).setAction(PlaybackService.LOCAL),
+                connection,
+                BIND_AUTO_CREATE,
+            )
         if (savedInstanceState == null) receive(intent)
         setContent {
             MaterialTheme(
@@ -64,8 +142,17 @@ class MainActivity : ComponentActivity() {
                         onSurfaceVariant = muted,
                     )
             ) {
-                Surface(Modifier.fillMaxSize().safeDrawingPadding()) {
-                    Home(shared) { shared = null }
+                Surface(
+                    if (mini) Modifier.fillMaxSize()
+                    else Modifier.fillMaxSize().safeDrawingPadding()
+                ) {
+                    val connected = service
+                    if (connected != null) Home(connected, shared) { shared = null }
+                    else if (!bound) Text("Không thể kết nối trình phát. Hãy mở lại ứng dụng.")
+                    else
+                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                            CircularProgressIndicator()
+                        }
                 }
             }
         }
@@ -84,12 +171,12 @@ private fun readClips(prefs: SharedPreferences): List<Clip> =
         .getOrDefault(emptyList())
 
 @Composable
-fun Home(shared: String?, consume: () -> Unit) {
+fun Home(service: PlaybackService, shared: String?, consume: () -> Unit) {
     val ctx = LocalContext.current
     val prefs = remember { ctx.getSharedPreferences("local", Context.MODE_PRIVATE) }
     var saved by remember { mutableStateOf(readClips(prefs)) }
     var sponsor by remember { mutableStateOf(prefs.getBoolean("sponsor", false)) }
-    var video by rememberSaveable { mutableStateOf<String?>(null) }
+    var video by rememberSaveable { mutableStateOf<String?>(service.activeId) }
     var query by rememberSaveable { mutableStateOf("") }
     var term by rememberSaveable { mutableStateOf("") }
     var tab by rememberSaveable { mutableIntStateOf(0) }
@@ -129,7 +216,10 @@ fun Home(shared: String?, consume: () -> Unit) {
             val id = Rules.id(shared)
             if (id != null) video = id
             else {
-                video = null
+                run {
+                    service.closeVideo()
+                    video = null
+                }
                 tab = 0
                 term = ""
                 message = "Không tìm thấy liên kết video YouTube."
@@ -157,7 +247,11 @@ fun Home(shared: String?, consume: () -> Unit) {
     }
     BackHandler(video != null || tab != 0 || term.isNotEmpty()) {
         when {
-            video != null -> video = null
+            video != null ->
+                run {
+                    service.closeVideo()
+                    video = null
+                }
             tab != 0 -> tab = 0
             else -> {
                 term = ""
@@ -168,7 +262,14 @@ fun Home(shared: String?, consume: () -> Unit) {
     }
     val id = video
     if (id != null) {
-        key(id) { Watch(id, sponsor, saved.any { it.id == id }, ::toggle) { video = null } }
+        key(id) {
+            Watch(service, id, sponsor, saved.any { it.id == id }, ::toggle) {
+                run {
+                    service.closeVideo()
+                    video = null
+                }
+            }
+        }
         return
     }
     Column(Modifier.fillMaxSize().padding(horizontal = 18.dp)) {
@@ -237,7 +338,7 @@ fun Home(shared: String?, consume: () -> Unit) {
                     color = muted,
                 )
                 Text(
-                    "NoAdsNoWorries 0.2.0 • GPL-3.0\nNewPipeExtractor · Media3 · Coil · OkHttp",
+                    "NoAdsNoWorries 0.3.0 • GPL-3.0\nNewPipeExtractor · Media3 · Coil · OkHttp",
                     color = muted,
                 )
             }

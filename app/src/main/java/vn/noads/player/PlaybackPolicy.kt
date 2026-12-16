@@ -3,6 +3,10 @@ package vn.noads.player
 // Keep distinct transports at a given height: a muxed stream may fail while its split equivalent
 // works.
 object PlaybackPolicy {
+    fun ratio(width: Int, height: Int): Int =
+        if (width <= 0 || height <= 0) 1778
+        else (width * 1000L / height).coerceIn(420L, 2380L).toInt()
+
     fun sources(input: List<Source>): List<Source> =
         input
             .filter {

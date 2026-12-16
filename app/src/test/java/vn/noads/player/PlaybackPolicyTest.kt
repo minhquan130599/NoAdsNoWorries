@@ -4,6 +4,14 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class PlaybackPolicyTest {
+    @Test fun portraitRatio() = assertEquals(562, PlaybackPolicy.ratio(1080, 1920))
+
+    @Test fun wideRatio() = assertEquals(2380, PlaybackPolicy.ratio(4000, 500))
+
+    @Test fun narrowRatio() = assertEquals(420, PlaybackPolicy.ratio(50, 800))
+
+    @Test fun missingRatio() = assertEquals(1778, PlaybackPolicy.ratio(0, 0))
+
     val low = Source("https://host/360", 360)
     val mid = Source("https://host/720", 720)
     val split = Source("https://host/hd", 720, "https://host/audio")

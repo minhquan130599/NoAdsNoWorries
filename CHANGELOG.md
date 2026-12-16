@@ -1,5 +1,12 @@
 # NoAdsNoWorries
 
+## 0.3.0
+
+- Đưa ExoPlayer và SponsorBlock vào MediaSessionService. Hỗ trợ nghe nền, khóa màn hình và điều khiển đa phương tiện.
+- Thêm công tắc phát nền, lưu tùy chọn và nút cửa sổ nổi trên thiết bị hỗ trợ.
+- Thêm mã lỗi HTTP hoặc mã lỗi phát sau khi đã thử các nguồn thay thế.
+- Thêm kiểm thử tỷ lệ khung hình PiP cho video dọc, ngang và chưa có kích thước.
+
 ## 0.2.0
 
 - Ưu tiên HLS khi có và cân bằng chất lượng ở 720p cho video thông thường.
