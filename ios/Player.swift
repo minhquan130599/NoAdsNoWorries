@@ -96,6 +96,11 @@ final class Studio: NSObject, ObservableObject, WKNavigationDelegate {
         player.load(URLRequest(url: c.url!))
         loadSponsors()
     }
+    func clearHistory() {
+        recorded = true
+        shelf.recent = []
+        shelf.positions = [:]
+    }
     func close() {
         sponsorTask?.cancel()
         player.pauseAllMediaPlayback(completionHandler: nil)
@@ -143,14 +148,14 @@ final class Studio: NSObject, ObservableObject, WKNavigationDelegate {
             item.title = title; active = item
         }
         if data[2] as? Bool == true {
-            if !hidden { shelf.positions[item.id] = nil }
+            if !hidden && shelf.positions[item.id] != nil { shelf.positions[item.id] = nil }
             if UserDefaults.standard.bool(forKey:"autoplay") { step(1) }
             return
         }
         guard data[1] as? Bool == false else { return }
         if !hidden {
             if !recorded { shelf.log(item); recorded = true }
-            if Int(t)/5 != lastPosition { lastPosition = Int(t)/5; shelf.positions[item.id] = Int(t) }
+            if shelf.recent.contains(where:{$0.id==item.id}) && Int(t)/5 != lastPosition { lastPosition = Int(t)/5; shelf.positions[item.id] = Int(t) }
         }
         if let range = ranges.first(where: { $0[0] <= t && t < $0[1] }) {
             command("v.currentTime=\(range[1]);")

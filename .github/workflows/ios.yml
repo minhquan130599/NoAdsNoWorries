@@ -6,8 +6,20 @@ on:
 permissions:
   contents: read
 jobs:
+  swift:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Validate Swift syntax and run portable unit checks
+        run: |
+          swiftc -frontend -parse ios/App.swift ios/Player.swift ios/Library.swift
+          swiftc ios/Library.swift ios/Tests/main.swift -o "$RUNNER_TEMP/check"
+          "$RUNNER_TEMP/check"
   ios:
-    runs-on: macos-15
+    runs-on: macos-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
@@ -26,4 +38,20 @@ jobs:
         with:
           name: NoAdsNoWorries-iOS-Simulator
           path: NoAdsNoWorries-Simulator.zip
+          if-no-files-found: error
+
+      - name: Launch in iPhone Simulator
+        run: |
+          set -eo pipefail
+          device=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; print(next(d["udid"] for ds in json.load(sys.stdin)["devices"].values() for d in ds if d["name"].startswith("iPhone")))')
+          xcrun simctl bootstatus "$device" -b
+          xcrun simctl install "$device" "$RUNNER_TEMP/out/Debug-iphonesimulator/NoAdsNoWorries.app"
+          xcrun simctl launch "$device" vn.noads.player.glass
+          sleep 5
+          xcrun simctl spawn "$device" launchctl list | grep -F 'vn.noads.player.glass' | awk '$1 ~ /^[0-9]+$/ { live=1 } END {exit !live}'
+          xcrun simctl io "$device" screenshot launch.png
+      - uses: actions/upload-artifact@v4
+        with:
+          name: iPhone-launch
+          path: launch.png
           if-no-files-found: error

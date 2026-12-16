@@ -104,7 +104,7 @@ struct Home: View {
             HStack {
                 TextField("Tìm video hoặc dán link",text:$query).focused($focus).submitLabel(.search).onSubmit{model.submit(query)}
                 Button { focus=false;model.submit(query) } label: { Image(systemName:"arrow.right.circle.fill").font(.title2) }.accessibilityLabel("Tìm kiếm")
-                if model.searching { Button("Xong"){ model.searching=false;query="" } }
+                if model.searching { Button("Xong"){ model.search.pauseAllMediaPlayback(completionHandler:nil);model.searching=false;query="" } }
             }.modifier(Glass())
             if model.searching { WebSurface(view:model.search).clipShape(RoundedRectangle(cornerRadius:20)) }
             else {
@@ -152,7 +152,7 @@ struct Home: View {
             }
         }.confirmationDialog("Xác nhận xóa?",isPresented:$clearing) {
             Button("Xóa",role:.destructive){
-                if section=="Lịch sử" { model.shelf.recent=[];model.shelf.positions=[:] }
+                if section=="Lịch sử" { model.clearHistory() }
                 else { model.shelf.lists[section]=nil; section="Đã lưu" }
             }
         }
