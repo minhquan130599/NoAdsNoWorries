@@ -7,7 +7,9 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.*
+import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.*
 import androidx.compose.ui.viewinterop.AndroidView
@@ -52,18 +54,23 @@ fun Watch(
     val wide = activity.mini || fullscreen
     Column(Modifier.fillMaxSize()) {
         if (!wide)
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                TextButton(onClick = back) { Text("⌄  Thu nhỏ") }
-                TextButton(onClick = { resize(true) }, enabled = failure.isEmpty()) {
-                    Text("Toàn màn hình", maxLines = 1)
-                }
-                if (activity.canFloat)
-                    TextButton(
-                        enabled = playback != null && failure.isEmpty(),
-                        onClick = { activity.floatPlayer() },
-                    ) {
-                        Text("Cửa sổ nổi")
-                    }
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Orb(Glyph.Down, "Thu nhỏ", back)
+                Text(
+                    "Đang xem",
+                    Modifier.weight(1f),
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 19.sp,
+                    maxLines = 1,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                )
+                if (activity.canFloat && playback != null && failure.isEmpty())
+                    Orb(Glyph.Mini, "Cửa sổ nổi", { activity.floatPlayer() })
+                if (failure.isEmpty()) Orb(Glyph.Full, "Toàn màn hình", { resize(true) })
             }
         AndroidView(
             factory = {
@@ -85,7 +92,8 @@ fun Watch(
         )
         if (!wide)
             Column(
-                Modifier.verticalScroll(rememberScrollState()).padding(18.dp),
+                Modifier.verticalScroll(rememberScrollState())
+                    .padding(horizontal = 16.dp, vertical = 18.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 if (pending) {
@@ -93,60 +101,101 @@ fun Watch(
                     Text("Đang tìm nguồn phát…")
                 }
                 playback?.let { item ->
-                    Text(item.clip.title, fontSize = 19.sp, fontWeight = FontWeight.Bold)
-                    Text(item.clip.channel, color = muted)
-                    if (status.isNotBlank()) Text(status, color = mint, fontSize = 13.sp)
-                    Row(
-                        Modifier.horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        item.choices.forEachIndexed { i, source ->
-                            if (
-                                item.choices.indexOfFirst {
-                                    it.height == source.height && it.hls == source.hls
-                                } != i
-                            )
-                                return@forEachIndexed
-                            FilterChip(
-                                selected = source.height == item.choices.getOrNull(index)?.height,
-                                onClick = { service.select(i) },
-                                label = {
-                                    Text(
-                                        if (source.hls) "Tự động"
-                                        else if (source.height > 0) "${source.height}p" else "Gốc"
-                                    )
-                                },
-                            )
-                        }
-                    }
                     Row(
                         Modifier.fillMaxWidth(),
                         verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
                     ) {
-                        Column(Modifier.weight(1f)) {
-                            Text("Phát nền")
-                            Text("Tiếp tục nghe khi khóa màn hình", color = muted, fontSize = 12.sp)
+                        Column(Modifier.weight(1f).padding(end = 10.dp)) {
+                            Text(
+                                item.clip.title,
+                                fontSize = 20.sp,
+                                lineHeight = 26.sp,
+                                fontWeight = FontWeight.Bold,
+                            )
+                            Text(
+                                item.clip.channel,
+                                Modifier.padding(top = 4.dp),
+                                color = muted,
+                                fontSize = 14.sp,
+                            )
                         }
-                        Switch(
-                            checked = background,
-                            onCheckedChange = {
-                                background = it
-                                prefs.edit().putBoolean("background", it).apply()
-                            },
+                        Orb(
+                            if (saved) Glyph.Check else Glyph.Save,
+                            if (saved) "Bỏ lưu" else "Lưu video",
+                            { toggle(item.clip) },
+                            saved,
                         )
                     }
-                    Button(onClick = { toggle(item.clip) }) {
-                        Text(if (saved) "Bỏ lưu" else "Lưu video")
+                    if (status.isNotBlank()) Text(status, color = mint, fontSize = 13.sp)
+                    Column(Modifier.fillMaxWidth().glass()) {
+                        if (item.choices.isNotEmpty()) {
+                            Column(Modifier.padding(18.dp)) {
+                                Text(
+                                    "Chất lượng",
+                                    fontSize = 16.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                )
+                                Spacer(Modifier.height(12.dp))
+                                Row(
+                                    Modifier.horizontalScroll(rememberScrollState()),
+                                    horizontalArrangement = Arrangement.spacedBy(9.dp),
+                                ) {
+                                    item.choices.forEachIndexed { i, source ->
+                                        if (
+                                            item.choices.indexOfFirst {
+                                                it.height == source.height && it.hls == source.hls
+                                            } != i
+                                        )
+                                            return@forEachIndexed
+                                        val current = item.choices.getOrNull(index)
+                                        val active =
+                                            current?.height == source.height &&
+                                                current.hls == source.hls
+                                        Text(
+                                            if (source.hls) "Tự động"
+                                            else if (source.height > 0) "${source.height}p"
+                                            else "Gốc",
+                                            modifier =
+                                                Modifier.semantics { selected = active }
+                                                    .glass(
+                                                        23,
+                                                        if (active) mint else Color(0x25212B40),
+                                                    ) {
+                                                        service.select(i)
+                                                    }
+                                                    .padding(horizontal = 17.dp, vertical = 12.dp),
+                                            fontWeight = FontWeight.SemiBold,
+                                            fontSize = 14.sp,
+                                            color = if (active) ink else Color.White,
+                                        )
+                                    }
+                                }
+                            }
+                            HorizontalDivider(
+                                Modifier.padding(horizontal = 18.dp),
+                                color = Color.White.copy(alpha = .14f),
+                            )
+                        }
+                        SettingLine(
+                            Glyph.Music,
+                            "Phát nền",
+                            "Tiếp tục nghe khi khóa màn hình",
+                            background,
+                        ) {
+                            background = it
+                            prefs.edit().putBoolean("background", it).apply()
+                        }
                     }
                 }
-                if (failure.isNotBlank()) {
-                    Text(failure, color = MaterialTheme.colorScheme.error)
-                    Button(onClick = { service.open(id, saved, sponsors, true) }) {
-                        Text("Thử lại")
+                if (failure.isNotBlank())
+                    Column(Modifier.fillMaxWidth().glass(22, Color(0xA232152B)).padding(16.dp)) {
+                        Text(failure, color = MaterialTheme.colorScheme.error)
+                        Button(onClick = { service.open(id, saved, sponsors, true) }) {
+                            Text("Thử lại")
+                        }
                     }
-                }
                 if (!pending)
-                    OutlinedButton(
+                    TextButton(
                         onClick = {
                             runCatching {
                                     player.pause()
@@ -157,6 +206,8 @@ fun Watch(
                                 .onFailure { service.failure = "Không có ứng dụng mở liên kết." }
                         }
                     ) {
+                        Mark(Glyph.Open, 18, mint)
+                        Spacer(Modifier.width(7.dp))
                         Text("Mở bên ngoài")
                     }
             }

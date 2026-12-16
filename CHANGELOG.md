@@ -1,5 +1,12 @@
 # NoAdsNoWorries
 
+## 0.3.2
+
+- Thiết kế Liquid Glass với nền chuyển màu, thanh điều hướng nổi và các nút điều khiển đồng bộ trên trình phát và thanh thu nhỏ.
+- Thêm thẻ chủ đề, hình minh họa vẽ trên máy và nút dán từ bảng nhớ tạm.
+- Thêm tùy chọn Giảm độ trong suốt trong Cài đặt.
+- Bản cài song song dùng mã gói vn.noads.player.glass và lưu dữ liệu riêng.
+
 ## 0.3.1
 
 - Nút Toàn màn hình trên thanh phía trên và biểu tượng trên video chuyển sang chế độ ngang, ẩn thanh hệ thống. Back thoát toàn màn hình trước khi thu nhỏ.

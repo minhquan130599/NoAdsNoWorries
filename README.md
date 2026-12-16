@@ -1,20 +1,21 @@
-# NoAdsNoWorries • Android 0.3.1
+# NoAdsNoWorries • Android 0.3.2
 
 Trình xem video độc lập, giao diện tiếng Việt. Bản thử nghiệm dành cho Android 8.0 trở lên. Ứng dụng không cần đăng nhập, VPN, root, máy chủ riêng hay thay đổi modem. Không sửa ứng dụng YouTube chính thức và không lọc mạng cho ứng dụng khác.
 
 ## Cách dùng
 
-1. Mở ứng dụng, nhập từ khóa hoặc dán liên kết video YouTube rồi nhấn **Mở**. Cũng có thể chọn **Chia sẻ → NoAdsNoWorries** từ YouTube.
+1. Mở ứng dụng, nhập từ khóa hoặc dán liên kết video YouTube rồi nhấn nút mũi tên. Nút bảng nhớ tạm ở góc trên bên phải cho phép dán và mở ngay. Cũng có thể chọn **Chia sẻ → NoAdsNoWorries** từ YouTube.
 2. Chạm vào kết quả. Nhấn **Toàn màn hình** để chuyển ngang, hoặc xoay điện thoại khi chế độ tự xoay của hệ thống đang bật. Nhấn Back để thoát toàn màn hình. Chọn độ phân giải nếu có nhiều lựa chọn. Nếu không phát được, chọn **Thử lại** hoặc **Mở bên ngoài**. Khi mở ngoài, ứng dụng đích quyết định việc hiển thị quảng cáo.
-3. Bấm **Lưu video** để giữ liên kết và vị trí xem trên máy. Không tải tệp video. Bấm **Bỏ** trong mục **Đã lưu** để xóa.
+3. Chạm biểu tượng đánh dấu **Lưu video** để giữ liên kết và vị trí xem trên máy. Không tải tệp video. Chạm lại biểu tượng đánh dấu trong mục **Đã lưu** để xóa.
 4. Bật **Cài đặt → SponsorBlock** nếu muốn tự tua qua phần tài trợ đã được cộng đồng đánh dấu. Tính năng này độc lập với quảng cáo được nền tảng phân phối.
+5. Chọn **Cài đặt → Giảm độ trong suốt** để tăng độ tương phản. Hiệu ứng kính được vẽ bằng các lớp màu và viền sáng trong Compose.
 
 ## Phát nền và cửa sổ nổi
 
 - Khi **Phát nền** bật (mặc định), hãy đợi video bắt đầu phát rồi bấm Home hoặc khóa màn hình. Dùng điều khiển đa phương tiện để tạm dừng hoặc tiếp tục. Chạm thông báo để về ứng dụng.
 - Tắt **Phát nền** dưới video nếu muốn tự tạm dừng khi chuyển ứng dụng hoặc khóa màn hình.
 - Ở màn hình dọc, chọn **Cửa sổ nổi** để vào Picture-in-Picture nếu thiết bị hỗ trợ và đã cấp quyền này. Dùng điều khiển hệ thống để phóng to lại. Đóng cửa sổ nổi sẽ tạm dừng.
-- Chọn **Thu nhỏ** hoặc nhấn Back ở màn hình xem dọc để vừa xem vừa tìm kiếm. Thanh phát có hình ở dưới cùng, phía trên bàn phím. Chạm hình hoặc tiêu đề để mở lại. Dùng nút phát/tạm dừng hoặc **×** để đóng và dừng. Vuốt bỏ ứng dụng khỏi danh sách gần đây cũng dừng phát. Không cần máy tính, modem tùy biến hay tài khoản Google.
+- Chạm mũi tên xuống **Thu nhỏ** hoặc nhấn Back ở màn hình xem dọc để vừa xem vừa tìm kiếm. Thanh phát có hình ở dưới cùng, phía trên bàn phím. Chạm hình hoặc tiêu đề để mở lại. Dùng nút phát/tạm dừng hoặc **×** để đóng và dừng. Vuốt bỏ ứng dụng khỏi danh sách gần đây cũng dừng phát. Không cần máy tính, modem tùy biến hay tài khoản Google.
 
 ## Quyền riêng tư và phạm vi
 
@@ -30,10 +31,11 @@ Dùng JDK 17, Android SDK Platform 35, Build Tools 35.0.0 và kết nối tới 
 ./gradlew testDebugUnitTest assembleDebug
 ```
 
-Thêm `-PparallelInstall=true` vào lệnh build để tạo bản cài song song có tên gói `vn.noads.player.preview`. Bản này có dữ liệu riêng, không cần gỡ bản 0.3.0 gốc. Trên Windows dùng gradlew.bat. APK thử nghiệm ở app/build/outputs/apk/debug/app-debug.apk. Bản cài do bạn tự build có khóa ký khác bản thử nghiệm được gửi kèm. Nếu chữ ký khác, Android yêu cầu gỡ bản cũ trước và dữ liệu của ứng dụng sẽ mất. Không dùng khóa debug để phát hành sản phẩm.
+Thêm `-PparallelInstall=true` vào lệnh build để tạo bản cài song song có tên gói `vn.noads.player.glass`. Bản này có dữ liệu riêng, không cần gỡ bản 0.3.0 gốc hay bản 0.3.1 có đuôi .preview. Trên Windows dùng gradlew.bat. APK thử nghiệm ở app/build/outputs/apk/debug/app-debug.apk. Bản cài do bạn tự build có khóa ký khác bản thử nghiệm được gửi kèm. Nếu chữ ký khác, Android yêu cầu gỡ bản cũ trước và dữ liệu của ứng dụng sẽ mất. Không dùng khóa debug để phát hành sản phẩm.
 
 ## Thành phần
 
+- Glass.kt định nghĩa màu sắc, hiệu ứng kính và biểu tượng. Artwork.kt vẽ hình minh họa. Browse.kt chứa ô tìm kiếm, thẻ chủ đề, danh sách và cài đặt.
 - MainActivity.kt quản lý giao diện Compose, tìm kiếm, chia sẻ, lưu liên kết trên máy.
 - Rules.kt kiểm tra liên kết và xác định vị trí kết thúc đoạn tài trợ. Bộ kiểm thử ở RulesTest.kt.
 - VideoSource.kt cô lập NewPipeExtractor, OkHttp và API SponsorBlock.

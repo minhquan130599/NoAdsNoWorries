@@ -51,13 +51,17 @@ fun MiniPlayer(service: PlaybackService, expand: () -> Unit, close: () -> Unit) 
             delay(750)
         } while (pause)
     }
-    Surface(color = slate, modifier = Modifier.fillMaxWidth(), shadowElevation = 8.dp) {
+    Box(
+        Modifier.fillMaxWidth()
+            .padding(horizontal = 14.dp, vertical = 4.dp)
+            .glass(25, Color(0xAE151B39))
+    ) {
         Column {
             LinearProgressIndicator(
                 progress = { progress },
                 modifier = Modifier.fillMaxWidth().height(2.dp),
                 color = mint,
-                trackColor = Color(0xFF31434B),
+                trackColor = Color.White.copy(alpha = .1f),
             )
             Row(
                 Modifier.fillMaxWidth().height(72.dp),
@@ -70,7 +74,7 @@ fun MiniPlayer(service: PlaybackService, expand: () -> Unit, close: () -> Unit) 
                         .padding(start = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Box(Modifier.width(92.dp).aspectRatio(16f / 9).background(Color.Black)) {
+                    Box(Modifier.width(85.dp).aspectRatio(16f / 9).background(Color.Black)) {
                         AndroidView(
                             factory = { context ->
                                 PlayerView(context).also {
@@ -122,7 +126,7 @@ fun MiniPlayer(service: PlaybackService, expand: () -> Unit, close: () -> Unit) 
                             }
                         },
                         modifier =
-                            Modifier.semantics {
+                            Modifier.glass(25, Color(0x3212172B)).semantics {
                                 contentDescription = if (pause) "Tạm dừng" else "Phát"
                             },
                     ) {

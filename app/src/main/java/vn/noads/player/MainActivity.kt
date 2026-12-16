@@ -15,33 +15,18 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.*
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.*
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.*
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
-import coil.compose.AsyncImage
 import kotlinx.coroutines.*
 import org.json.JSONArray
-
-val mint = Color(0xFF78EDC2)
-val slate = Color(0xFF1B272F)
-val muted = Color(0xFFA5B5C2)
-val ink = Color(0xFF10181F)
-val rounded = RoundedCornerShape(18.dp)
 
 class MainActivity : ComponentActivity() {
     var videoEdgeToEdge by mutableStateOf(false)
@@ -156,29 +141,50 @@ class MainActivity : ComponentActivity() {
             )
         if (savedInstanceState == null) receive(intent)
         setContent {
-            MaterialTheme(
-                colorScheme =
-                    darkColorScheme(
-                        primary = mint,
-                        onPrimary = ink,
-                        background = ink,
-                        surface = ink,
-                        onSurface = Color.White,
-                        surfaceVariant = slate,
-                        onSurfaceVariant = muted,
-                    )
-            ) {
-                Surface(
-                    if (mini || videoEdgeToEdge) Modifier.fillMaxSize()
-                    else Modifier.fillMaxSize().safeDrawingPadding()
+            val prefs = remember { getSharedPreferences("local", MODE_PRIVATE) }
+            var reduced by remember { mutableStateOf(prefs.getBoolean("reduced", false)) }
+            CompositionLocalProvider(ReduceGlass provides reduced) {
+                MaterialTheme(
+                    colorScheme =
+                        darkColorScheme(
+                            primary = mint,
+                            onPrimary = ink,
+                            background = ink,
+                            surface = ink,
+                            onSurface = Color.White,
+                            surfaceVariant = slate,
+                            onSurfaceVariant = muted,
+                        )
                 ) {
-                    val connected = service
-                    if (connected != null) Home(connected, shared) { shared = null }
-                    else if (!bound) Text("Không thể kết nối trình phát. Hãy mở lại ứng dụng.")
-                    else
-                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                            CircularProgressIndicator()
+                    Box(Modifier.fillMaxSize().background(ink)) {
+                        if (!mini && !videoEdgeToEdge) Aurora()
+                        Surface(
+                            modifier =
+                                if (mini || videoEdgeToEdge) Modifier.fillMaxSize()
+                                else Modifier.fillMaxSize().safeDrawingPadding(),
+                            color = Color.Transparent,
+                            contentColor = Color.White,
+                        ) {
+                            val connected = service
+                            if (connected != null)
+                                Home(
+                                    connected,
+                                    shared,
+                                    {
+                                        reduced = it
+                                        prefs.edit().putBoolean("reduced", it).apply()
+                                    },
+                                ) {
+                                    shared = null
+                                }
+                            else if (!bound)
+                                Text("Không thể kết nối trình phát. Hãy mở lại ứng dụng.")
+                            else
+                                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                                    CircularProgressIndicator()
+                                }
                         }
+                    }
                 }
             }
         }
@@ -197,7 +203,12 @@ private fun readClips(prefs: SharedPreferences): List<Clip> =
         .getOrDefault(emptyList())
 
 @Composable
-fun Home(service: PlaybackService, shared: String?, consume: () -> Unit) {
+fun Home(
+    service: PlaybackService,
+    shared: String?,
+    reduceChange: (Boolean) -> Unit,
+    consume: () -> Unit,
+) {
     val ctx = LocalContext.current
     val prefs = remember { ctx.getSharedPreferences("local", Context.MODE_PRIVATE) }
     var saved by remember { mutableStateOf(readClips(prefs)) }
@@ -321,191 +332,129 @@ fun Home(service: PlaybackService, shared: String?, consume: () -> Unit) {
         }
         return
     }
-    Column(Modifier.fillMaxSize()) {
-        Column(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 18.dp)) browser@{
-            Row(
-                Modifier.fillMaxWidth().padding(vertical = 16.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Image(painterResource(R.drawable.noads), null, Modifier.size(44.dp))
-                Spacer(Modifier.width(10.dp))
-                Text(
-                    "NoAdsNoWorries",
-                    fontSize = 21.sp,
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = (-0.6).sp,
-                )
-            }
-            Row(
-                Modifier.horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(9.dp),
-            ) {
-                listOf("Tìm kiếm", "Đã lưu", "Cài đặt").forEachIndexed { i, name ->
-                    FilterChip(
-                        selected = tab == i,
-                        onClick = { tab = i },
-                        label = { Text(name) },
-                        colors =
-                            FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = mint,
-                                selectedLabelColor = ink,
-                            ),
-                    )
-                }
-            }
-            Spacer(Modifier.height(12.dp))
-            if (tab == 2) {
-                Column(
-                    Modifier.verticalScroll(rememberScrollState()),
-                    verticalArrangement = Arrangement.spacedBy(16.dp),
-                ) {
-                    Surface(shape = rounded, color = slate) {
-                        Column(Modifier.padding(18.dp)) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text(
-                                    "SponsorBlock",
-                                    Modifier.weight(1f),
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 19.sp,
-                                )
-                                Switch(
-                                    checked = sponsor,
-                                    onCheckedChange = {
-                                        sponsor = it
-                                        prefs.edit().putBoolean("sponsor", it).apply()
-                                    },
-                                )
-                            }
-                            Text(
-                                "Tự bỏ qua đoạn tài trợ đã được cộng đồng đánh dấu. Khi bật, ứng dụng gửi mã video đến sponsor.ajay.app.",
-                                color = muted,
-                            )
-                        }
-                    }
-                    Text("Quyền riêng tư", fontWeight = FontWeight.Bold)
-                    Text(
-                        "Danh sách đã lưu và vị trí xem của video đã lưu nằm trên máy. Từ khóa và yêu cầu phát được gửi tới YouTube. Không cần đăng nhập. Ứng dụng chỉ hoạt động trong trình phát này.",
-                        color = muted,
-                    )
-                    Text(
-                        "NoAdsNoWorries 0.3.1 • GPL-3.0\nNewPipeExtractor · Media3 · Coil · OkHttp",
-                        color = muted,
-                    )
-                }
-                return@browser
-            }
-            if (tab == 0) {
-                OutlinedTextField(
-                    value = query,
-                    onValueChange = { query = it.take(500) },
-                    singleLine = true,
-                    shape = rounded,
-                    modifier = Modifier.fillMaxWidth(),
-                    placeholder = { Text("Từ khóa hoặc link YouTube", fontSize = 14.sp) },
-                    trailingIcon = {
-                        TextButton(onClick = { submit(query) }, enabled = query.isNotBlank()) {
-                            Text("Mở")
-                        }
-                    },
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                    keyboardActions = KeyboardActions(onSearch = { submit(query) }),
-                )
-                Spacer(Modifier.height(16.dp))
-                if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
-                if (message.isNotEmpty()) {
-                    Text(message, color = muted)
-                    if (term.isNotEmpty()) TextButton(onClick = { retry++ }) { Text("Thử lại") }
-                }
-                if (term.isBlank() && message.isBlank()) {
-                    Column(Modifier.verticalScroll(rememberScrollState())) {
-                        Surface(
-                            shape = rounded,
-                            color = Color(0xFF173B39),
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            Column(Modifier.padding(22.dp)) {
-                                Text(
-                                    "Xem theo cách của bạn",
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 23.sp,
-                                    color = mint,
-                                )
-                                Spacer(Modifier.height(10.dp))
-                                Text(
-                                    "Từ YouTube, nhấn Chia sẻ rồi chọn NoAdsNoWorries để mở video tại đây.",
-                                    color = Color(0xFFD0EAE3),
-                                )
-                            }
-                        }
-                        Text(
-                            "Khám phá",
-                            Modifier.padding(vertical = 18.dp),
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 18.sp,
-                        )
-                        listOf(
-                                "Nhạc acoustic Việt",
-                                "Du lịch Việt Nam",
-                                "Khám phá vũ trụ",
-                                "Âm thanh thiên nhiên",
-                            )
-                            .forEach { category ->
-                                Row(
-                                    Modifier.fillMaxWidth()
-                                        .clickable { submit(category) }
-                                        .padding(vertical = 15.dp)
-                                ) {
-                                    Text(category, Modifier.weight(1f))
-                                    Text("↗", color = mint)
-                                }
-                                HorizontalDivider(color = slate)
-                            }
-                    }
-                }
-            }
-            if (tab == 1 && saved.isEmpty())
-                Text("Nhấn Lưu bên dưới video để xem lại ở đây.", color = muted)
-            val visible = if (tab == 0) list else saved
-            LazyColumn(state = resultsState, verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                items(visible, key = { it.id }) { clip ->
+    val clipboard = LocalClipboardManager.current
+    val ime = WindowInsets.ime.getBottom(LocalDensity.current) > 0
+    val focus = LocalFocusManager.current
+    val compact = ime || LocalConfiguration.current.screenHeightDp < 450
+    fun choose(i: Int) {
+        keyboard?.hide()
+        focus.clearFocus()
+        tab = i
+    }
+    fun clear() {
+        query = ""
+        term = ""
+        message = ""
+    }
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+        Column(Modifier.widthIn(max = 620.dp).fillMaxSize()) {
+            Column(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 19.dp)) {
+                if (!compact)
                     Row(
-                        Modifier.fillMaxWidth()
-                            .clip(rounded)
-                            .background(slate)
-                            .clickable { showVideo(clip.id) }
-                            .padding(10.dp),
+                        Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 18.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        AsyncImage(
-                            clip.image,
-                            null,
-                            modifier =
-                                Modifier.width(115.dp)
-                                    .aspectRatio(16f / 9)
-                                    .clip(RoundedCornerShape(10.dp)),
-                            contentScale = ContentScale.Crop,
-                        )
-                        Column(Modifier.weight(1f).padding(start = 10.dp)) {
-                            Text(
-                                clip.title,
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis,
-                                fontWeight = FontWeight.SemiBold,
-                                fontSize = 14.sp,
+                        Box(Modifier.weight(1f)) { Wordmark() }
+                        if (tab == 0)
+                            Orb(
+                                Glyph.Paste,
+                                "Dán liên kết hoặc từ khóa",
+                                {
+                                    val pasted = clipboard.getText()?.text?.trim().orEmpty()
+                                    if (pasted.isNotEmpty()) submit(pasted)
+                                    else
+                                        Toast.makeText(
+                                                ctx,
+                                                "Hãy sao chép một liên kết hoặc từ khóa trước.",
+                                                Toast.LENGTH_SHORT,
+                                            )
+                                            .show()
+                                },
                             )
-                            Text(
-                                clip.channel,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                color = muted,
-                                fontSize = 12.sp,
-                            )
-                        }
-                        if (tab == 1) TextButton(onClick = { toggle(clip) }) { Text("Bỏ") }
                     }
-                }
+                else Spacer(Modifier.height(5.dp))
+                if (tab == 0) {
+                    SearchField(
+                        query,
+                        { query = it.take(500) },
+                        {
+                            if (query.isNotBlank()) submit(query)
+                            else
+                                Toast.makeText(
+                                        ctx,
+                                        "Nhập từ khóa hoặc liên kết video.",
+                                        Toast.LENGTH_SHORT,
+                                    )
+                                    .show()
+                        },
+                        ::clear,
+                    )
+                    Spacer(Modifier.height(if (compact) 8.dp else 22.dp))
+                    when {
+                        busy -> LinearProgressIndicator(Modifier.fillMaxWidth())
+                        message.isNotBlank() ->
+                            Column(
+                                Modifier.fillMaxWidth()
+                                    .verticalScroll(rememberScrollState())
+                                    .glass()
+                                    .padding(20.dp)
+                            ) {
+                                Text(message, color = muted)
+                                if (term.isNotEmpty())
+                                    TextButton(onClick = { retry++ }) { Text("Thử lại") }
+                            }
+                        term.isBlank() -> Discovery(::submit)
+                        else -> Results(list, saved, resultsState, ::showVideo, ::toggle)
+                    }
+                } else if (tab == 1) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        SectionTitle("Đã lưu")
+                        Text(
+                            saved.size.toString(),
+                            color = mint,
+                            modifier =
+                                Modifier.padding(start = 10.dp)
+                                    .glass(16)
+                                    .padding(horizontal = 12.dp, vertical = 3.dp),
+                        )
+                    }
+                    Spacer(Modifier.height(17.dp))
+                    if (saved.isEmpty())
+                        Column(
+                            Modifier.fillMaxWidth()
+                                .verticalScroll(rememberScrollState())
+                                .glass()
+                                .padding(25.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                        ) {
+                            Mark(Glyph.Save, 30, mint)
+                            Spacer(Modifier.height(16.dp))
+                            Text(
+                                "Chưa có video đã lưu",
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 18.sp,
+                            )
+                            Text(
+                                "Nhấn biểu tượng dấu trang bên cạnh video để xem lại ở đây.",
+                                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                                modifier = Modifier.padding(vertical = 12.dp),
+                                color = muted,
+                            )
+                            Button(onClick = { choose(0) }) { Text("Tìm video") }
+                        }
+                    else Results(saved, saved, resultsState, ::showVideo, ::toggle)
+                } else
+                    SettingsPane(
+                        sponsor,
+                        {
+                            sponsor = it
+                            prefs.edit().putBoolean("sponsor", it).apply()
+                        },
+                        reduceChange,
+                    )
             }
+            if (id != null) MiniPlayer(service, { showVideo(id) }, ::close)
+            if (!ime) Dock(tab, ::choose)
         }
-        if (id != null) MiniPlayer(service, { showVideo(id) }, ::close)
     }
 }
