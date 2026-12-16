@@ -1,4 +1,4 @@
-# Kiểm thử NoAdsNoWorries 0.3.0
+# Kiểm thử NoAdsNoWorries 0.3.1
 
 ## Tự động
 
@@ -17,7 +17,12 @@ Dùng một video công khai không yêu cầu đăng nhập. Lặp lại với 
 | Chạm thông báo phát | Trở lại đúng video, không phát hai luồng |
 | Tắt phát nền và bấm Home | Tạm dừng, mở lại và bấm phát để tiếp tục |
 | Mở cửa sổ nổi ở chế độ dọc, đổi ứng dụng, phóng to lại | Video vẫn phát, vị trí liên tục, tỷ lệ hợp lý |
-| Đóng PiP hoặc quay lại danh sách | Không còn âm thanh ngoài ý muốn |
+| Đóng PiP | Âm thanh tạm dừng |
+| Chạm Toàn màn hình khi đang xem dọc | Xoay ngang, ẩn thanh trạng thái và điều hướng, giữ nguyên thời gian |
+| Back liên tiếp từ toàn màn hình | Lần đầu trở về dọc, lần sau thu nhỏ xuống cuối danh sách |
+| Tìm kiếm mới khi video đang phát | Thanh video vẫn hiện phía trên bàn phím, âm thanh liên tục |
+| Tạm dừng ở thanh nhỏ rồi chạm tiêu đề | Trở về video cũ, vẫn tạm dừng ở vị trí trước đó |
+| Chọn kết quả khác hoặc đóng bằng × | Video mới thay thế video cũ hoặc dừng hoàn toàn khi đóng |
 | Lưu video, xem một đoạn rồi quay lại và mở lại | Tiếp tục từ vị trí đã lưu nếu chưa gần cuối |
 | Bật SponsorBlock với video đã đánh dấu | Tự tua qua đoạn tài trợ. Nếu API lỗi, phát vẫn tiếp tục |
 | Tắt mạng, mở video, bật lại mạng rồi thử lại | Hiện lỗi, có thể thử lại hoặc mở bên ngoài |

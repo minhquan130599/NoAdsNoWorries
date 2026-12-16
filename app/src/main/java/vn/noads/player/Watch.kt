@@ -1,7 +1,6 @@
 package vn.noads.player
 
 import android.content.Intent
-import android.content.res.Configuration
 import android.net.Uri
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
@@ -24,6 +23,8 @@ fun Watch(
     sponsors: Boolean,
     saved: Boolean,
     toggle: (Clip) -> Unit,
+    fullscreen: Boolean,
+    resize: (Boolean) -> Unit,
     back: () -> Unit,
 ) {
     val ctx = LocalContext.current
@@ -42,21 +43,20 @@ fun Watch(
         player.addListener(listener)
         onDispose { player.removeListener(listener) }
     }
-    LaunchedEffect(id, saved) { service.open(id, saved, sponsors) }
+
     val pending = service.pending
     val failure = service.failure
     val playback = service.playback
     val index = service.index
     val status = service.status
-    val wide =
-        activity.mini ||
-            (LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE &&
-                !pending &&
-                failure.isEmpty())
+    val wide = activity.mini || fullscreen
     Column(Modifier.fillMaxSize()) {
         if (!wide)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                TextButton(onClick = back) { Text("‹   Quay lại") }
+                TextButton(onClick = back) { Text("⌄  Thu nhỏ") }
+                TextButton(onClick = { resize(true) }, enabled = failure.isEmpty()) {
+                    Text("Toàn màn hình", maxLines = 1)
+                }
                 if (activity.canFloat)
                     TextButton(
                         enabled = playback != null && failure.isEmpty(),
@@ -69,10 +69,12 @@ fun Watch(
             factory = {
                 PlayerView(it).also { view ->
                     view.player = player
+                    view.setFullscreenButtonClickListener { resize(it) }
                     view.setShowBuffering(PlayerView.SHOW_BUFFERING_WHEN_PLAYING)
                 }
             },
             update = { view ->
+                view.setFullscreenButtonState(fullscreen)
                 view.useController = !activity.mini
                 view.keepScreenOn = playing && !activity.mini
             },

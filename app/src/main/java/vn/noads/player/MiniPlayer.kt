@@ -1,0 +1,163 @@
+package vn.noads.player
+
+import androidx.compose.foundation.*
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.*
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.media3.common.Player
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.ui.PlayerView
+import kotlinx.coroutines.delay
+
+@androidx.annotation.OptIn(UnstableApi::class)
+@Composable
+fun MiniPlayer(service: PlaybackService, expand: () -> Unit, close: () -> Unit) {
+    val player = service.player
+    val clip = service.playback?.clip
+    val failed = service.failure.isNotBlank()
+    var pause by remember(player) { mutableStateOf(false) }
+    var progress by remember(player, clip?.id) { mutableFloatStateOf(0f) }
+    DisposableEffect(player) {
+        fun sync() {
+            pause = player.playWhenReady && player.playbackState != Player.STATE_ENDED
+        }
+        val listener =
+            object : Player.Listener {
+                override fun onEvents(player: Player, events: Player.Events) = sync()
+            }
+        sync()
+        player.addListener(listener)
+        onDispose { player.removeListener(listener) }
+    }
+    LaunchedEffect(player, clip?.id, pause) {
+        do {
+            val total = player.duration
+            progress =
+                if (total > 0 && !player.isCurrentMediaItemLive)
+                    (player.currentPosition.toFloat() / total).coerceIn(0f, 1f)
+                else 0f
+            delay(750)
+        } while (pause)
+    }
+    Surface(color = slate, modifier = Modifier.fillMaxWidth(), shadowElevation = 8.dp) {
+        Column {
+            LinearProgressIndicator(
+                progress = { progress },
+                modifier = Modifier.fillMaxWidth().height(2.dp),
+                color = mint,
+                trackColor = Color(0xFF31434B),
+            )
+            Row(
+                Modifier.fillMaxWidth().height(72.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Row(
+                    Modifier.weight(1f)
+                        .fillMaxHeight()
+                        .clickable(onClickLabel = "Mở trình phát", onClick = expand)
+                        .padding(start = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Box(Modifier.width(92.dp).aspectRatio(16f / 9).background(Color.Black)) {
+                        AndroidView(
+                            factory = { context ->
+                                PlayerView(context).also {
+                                    it.useController = false
+                                    it.isClickable = false
+                                    it.isFocusable = false
+                                    it.player = player
+                                }
+                            },
+                            modifier = Modifier.fillMaxSize(),
+                            onReset = null,
+                            onRelease = { it.player = null },
+                        )
+                        Box(
+                            Modifier.fillMaxSize()
+                                .clickable(onClickLabel = "Phóng to video", onClick = expand)
+                        )
+                    }
+                    Column(Modifier.weight(1f).padding(horizontal = 10.dp)) {
+                        Text(
+                            clip?.title ?: if (failed) "Lỗi phát video" else "Đang tải…",
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Text(
+                            when {
+                                failed -> "Chạm để thử lại"
+                                service.pending -> "Đang tìm nguồn phát"
+                                pause -> clip?.channel?.ifBlank { "Đang phát" } ?: "Đang phát"
+                                else -> "Đã tạm dừng"
+                            },
+                            color = if (failed) MaterialTheme.colorScheme.error else muted,
+                            fontSize = 12.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+                if (!failed && !service.pending) {
+                    IconButton(
+                        onClick = {
+                            if (pause) player.pause()
+                            else {
+                                if (player.playbackState == Player.STATE_ENDED)
+                                    player.seekToDefaultPosition()
+                                player.play()
+                            }
+                        },
+                        modifier =
+                            Modifier.semantics {
+                                contentDescription = if (pause) "Tạm dừng" else "Phát"
+                            },
+                    ) {
+                        Canvas(Modifier.size(22.dp)) {
+                            val w = size.width
+                            if (pause)
+                                for (x in listOf(0.21f, 0.59f)) drawRect(
+                                    mint,
+                                    Offset(w * x, w * .12f),
+                                    Size(w * .20f, w * .76f),
+                                )
+                            else
+                                drawPath(
+                                    Path().apply {
+                                        moveTo(.22f * w, .08f * w)
+                                        lineTo(.9f * w, .5f * w)
+                                        lineTo(.22f * w, .92f * w)
+                                        close()
+                                    },
+                                    mint,
+                                )
+                        }
+                    }
+                }
+                IconButton(
+                    onClick = close,
+                    modifier = Modifier.semantics { contentDescription = "Đóng và dừng video" },
+                ) {
+                    Canvas(Modifier.size(17.dp)) {
+                        val w = size.width
+                        drawLine(Color.White, Offset.Zero, Offset(w, w), 2.dp.toPx())
+                        drawLine(Color.White, Offset(0f, w), Offset(w, 0f), 2.dp.toPx())
+                    }
+                }
+            }
+        }
+    }
+}

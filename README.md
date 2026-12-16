@@ -1,11 +1,11 @@
-# NoAdsNoWorries • Android 0.3.0
+# NoAdsNoWorries • Android 0.3.1
 
 Trình xem video độc lập, giao diện tiếng Việt. Bản thử nghiệm dành cho Android 8.0 trở lên. Ứng dụng không cần đăng nhập, VPN, root, máy chủ riêng hay thay đổi modem. Không sửa ứng dụng YouTube chính thức và không lọc mạng cho ứng dụng khác.
 
 ## Cách dùng
 
 1. Mở ứng dụng, nhập từ khóa hoặc dán liên kết video YouTube rồi nhấn **Mở**. Cũng có thể chọn **Chia sẻ → NoAdsNoWorries** từ YouTube.
-2. Chạm vào kết quả. Xoay ngang để xem rộng. Chọn độ phân giải nếu có nhiều lựa chọn. Nếu không phát được, chọn **Thử lại** hoặc **Mở bên ngoài**. Khi mở ngoài, ứng dụng đích quyết định việc hiển thị quảng cáo.
+2. Chạm vào kết quả. Nhấn **Toàn màn hình** để chuyển ngang, hoặc xoay điện thoại khi chế độ tự xoay của hệ thống đang bật. Nhấn Back để thoát toàn màn hình. Chọn độ phân giải nếu có nhiều lựa chọn. Nếu không phát được, chọn **Thử lại** hoặc **Mở bên ngoài**. Khi mở ngoài, ứng dụng đích quyết định việc hiển thị quảng cáo.
 3. Bấm **Lưu video** để giữ liên kết và vị trí xem trên máy. Không tải tệp video. Bấm **Bỏ** trong mục **Đã lưu** để xóa.
 4. Bật **Cài đặt → SponsorBlock** nếu muốn tự tua qua phần tài trợ đã được cộng đồng đánh dấu. Tính năng này độc lập với quảng cáo được nền tảng phân phối.
 
@@ -14,7 +14,7 @@ Trình xem video độc lập, giao diện tiếng Việt. Bản thử nghiệm 
 - Khi **Phát nền** bật (mặc định), hãy đợi video bắt đầu phát rồi bấm Home hoặc khóa màn hình. Dùng điều khiển đa phương tiện để tạm dừng hoặc tiếp tục. Chạm thông báo để về ứng dụng.
 - Tắt **Phát nền** dưới video nếu muốn tự tạm dừng khi chuyển ứng dụng hoặc khóa màn hình.
 - Ở màn hình dọc, chọn **Cửa sổ nổi** để vào Picture-in-Picture nếu thiết bị hỗ trợ và đã cấp quyền này. Dùng điều khiển hệ thống để phóng to lại. Đóng cửa sổ nổi sẽ tạm dừng.
-- **Quay lại** từ trình phát hoặc vuốt bỏ ứng dụng khỏi danh sách gần đây sẽ dừng video. Không cần máy tính, modem tùy biến hay tài khoản Google.
+- Chọn **Thu nhỏ** hoặc nhấn Back ở màn hình xem dọc để vừa xem vừa tìm kiếm. Thanh phát có hình ở dưới cùng, phía trên bàn phím. Chạm hình hoặc tiêu đề để mở lại. Dùng nút phát/tạm dừng hoặc **×** để đóng và dừng. Vuốt bỏ ứng dụng khỏi danh sách gần đây cũng dừng phát. Không cần máy tính, modem tùy biến hay tài khoản Google.
 
 ## Quyền riêng tư và phạm vi
 
@@ -30,7 +30,7 @@ Dùng JDK 17, Android SDK Platform 35, Build Tools 35.0.0 và kết nối tới 
 ./gradlew testDebugUnitTest assembleDebug
 ```
 
-Trên Windows dùng gradlew.bat. APK thử nghiệm ở app/build/outputs/apk/debug/app-debug.apk. Bản cài do bạn tự build có khóa ký khác bản thử nghiệm được gửi kèm. Nếu chữ ký khác, Android yêu cầu gỡ bản cũ trước và dữ liệu của ứng dụng sẽ mất. Không dùng khóa debug để phát hành sản phẩm.
+Thêm `-PparallelInstall=true` vào lệnh build để tạo bản cài song song có tên gói `vn.noads.player.preview`. Bản này có dữ liệu riêng, không cần gỡ bản 0.3.0 gốc. Trên Windows dùng gradlew.bat. APK thử nghiệm ở app/build/outputs/apk/debug/app-debug.apk. Bản cài do bạn tự build có khóa ký khác bản thử nghiệm được gửi kèm. Nếu chữ ký khác, Android yêu cầu gỡ bản cũ trước và dữ liệu của ứng dụng sẽ mất. Không dùng khóa debug để phát hành sản phẩm.
 
 ## Thành phần
 
@@ -38,6 +38,7 @@ Trên Windows dùng gradlew.bat. APK thử nghiệm ở app/build/outputs/apk/de
 - Rules.kt kiểm tra liên kết và xác định vị trí kết thúc đoạn tài trợ. Bộ kiểm thử ở RulesTest.kt.
 - VideoSource.kt cô lập NewPipeExtractor, OkHttp và API SponsorBlock.
 - PlaybackService.kt quản lý MediaSession, ExoPlayer, chuyển nguồn, lưu vị trí và SponsorBlock kể cả khi giao diện thu nhỏ.
+- MiniPlayer.kt và VideoMode.kt quản lý thanh phát khi duyệt danh sách và cách chuyển màn hình.
 - Watch.kt hiển thị điều khiển và gắn màn hình phát vào dịch vụ. PlaybackPolicy.kt chọn nguồn, giới hạn số lần thử và tính tỷ lệ cửa sổ nổi.
 - Xem [kiểm thử trên điện thoại](TESTING.md) và [thay đổi](CHANGELOG.md).
 

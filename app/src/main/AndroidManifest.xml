@@ -6,7 +6,7 @@
     <uses-feature android:name="android.software.picture_in_picture" android:required="false"/>
     <application android:allowBackup="false" android:usesCleartextTraffic="false"
         android:theme="@android:style/Theme.Material.NoActionBar"
-        android:label="NoAdsNoWorries" android:icon="@drawable/noads">
+        android:label="${appLabel}" android:icon="@drawable/noads">
         <service android:name=".PlaybackService" android:exported="false" android:foregroundServiceType="mediaPlayback">
             <intent-filter><action android:name="androidx.media3.session.MediaSessionService"/></intent-filter>
         </service>

@@ -1,5 +1,11 @@
 # NoAdsNoWorries
 
+## 0.3.1
+
+- Nút Toàn màn hình trên thanh phía trên và biểu tượng trên video chuyển sang chế độ ngang, ẩn thanh hệ thống. Back thoát toàn màn hình trước khi thu nhỏ.
+- Khi tìm kiếm, giữ cùng phiên phát Media3 và hiển thị video ở đáy màn hình. Chạm để mở lại, phát, tạm dừng hoặc bấm × để đóng.
+- Giữ vị trí cuộn khi quay lại kết quả. Thêm tùy chọn build cài song song và 6 kiểm thử trạng thái hiển thị.
+
 ## 0.3.0
 
 - Đưa ExoPlayer và SponsorBlock vào MediaSessionService. Hỗ trợ nghe nền, khóa màn hình và điều khiển đa phương tiện.
