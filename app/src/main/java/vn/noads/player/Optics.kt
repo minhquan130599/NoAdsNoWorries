@@ -22,7 +22,7 @@ class Scene {
 }
 
 // Keep a small opaque texture of the wallpaper only. Video, text and icons stay sharp.
-class Field(val bounds: IntSize) {
+class Field(val bounds: IntSize, val theme: GlassTheme) {
     val w = min(620, bounds.width)
     val h = (w.toFloat() * bounds.height / bounds.width).roundToInt().coerceIn(1, 1500)
     private val pixels = IntArray(w * h)
@@ -33,7 +33,13 @@ class Field(val bounds: IntSize) {
         val c = Canvas(b)
         val paint = Paint(Paint.ANTI_ALIAS_FLAG)
         c.scale(w / 400f, h / 860f)
-        c.drawColor(0xff09132e.toInt())
+        val original = theme == GlassTheme.Aurora
+        fun mix(a: Long, b: Long, t: Float) =
+            lerp(Color(a), Color(b), t).toArgb().toLong() and 0xffffffffL
+        val dark = theme.dark
+        val first = theme.first
+        val second = theme.second
+        c.drawColor(if (original) 0xff09132e.toInt() else dark.toInt())
         fun glow(x: Float, y: Float, r: Float, color: Long) {
             paint.shader =
                 RadialGradient(
@@ -46,10 +52,17 @@ class Field(val bounds: IntSize) {
                 )
             c.drawCircle(x, y, r, paint)
         }
-        glow(337f, 65f, 341f, 0xff6140b5)
-        glow(0f, 397f, 260f, 0xff2176aa)
-        glow(383f, 604f, 335f, 0xff362378)
-        glow(33f, 860f, 220f, 0xff225694)
+        if (original) {
+            glow(337f, 65f, 341f, 0xff6140b5)
+            glow(0f, 397f, 260f, 0xff2176aa)
+            glow(383f, 604f, 335f, 0xff362378)
+            glow(33f, 860f, 220f, 0xff225694)
+        } else {
+            glow(340f, 54f, 370f, mix(dark, first, .69f))
+            glow(0f, 390f, 315f, mix(dark, second, .45f))
+            glow(392f, 613f, 325f, mix(dark, first, .42f))
+            glow(37f, 850f, 250f, mix(dark, second, .4f))
+        }
         fun wave(y: Float, tilt: Float, bend: Float, thick: Float, colors: List<Long>) {
             c.save()
             c.translate(0f, y)
@@ -80,36 +93,47 @@ class Field(val bounds: IntSize) {
             }
             c.restore()
         }
-        wave(
-            231f,
-            -.63f,
-            60f,
-            79f,
-            listOf(0xfff7cdff, 0xffea82e7, 0xff9252de, 0xff4c32ae, 0xff221e65, 0xff111835),
-        )
-        wave(
-            194f,
-            -.27f,
-            99f,
-            86f,
-            listOf(0xff92edff, 0xff429cfa, 0xff364abc, 0xff1e235b, 0xff101735),
-        )
-        wave(
-            622f,
-            .4f,
-            208f,
-            115f,
-            listOf(0xffa088ff, 0xff764bee, 0xff4030ad, 0xff221f62, 0xff101436),
-        )
-        wave(
-            711f,
-            .32f,
-            207f,
-            82f,
-            listOf(0xffb1ffff, 0xff29c4ef, 0xff126bd1, 0xff23389b, 0xff101633),
-        )
-        glow(378f, 775f, 193f, 0x998244ff)
-        glow(56f, 154f, 225f, 0x77202361)
+        if (original) {
+            wave(
+                231f,
+                -.63f,
+                60f,
+                79f,
+                listOf(0xfff7cdff, 0xffea82e7, 0xff9252de, 0xff4c32ae, 0xff221e65, 0xff111835),
+            )
+            wave(
+                194f,
+                -.27f,
+                99f,
+                86f,
+                listOf(0xff92edff, 0xff429cfa, 0xff364abc, 0xff1e235b, 0xff101735),
+            )
+            wave(
+                622f,
+                .4f,
+                208f,
+                115f,
+                listOf(0xffa088ff, 0xff764bee, 0xff4030ad, 0xff221f62, 0xff101436),
+            )
+            wave(
+                711f,
+                .32f,
+                207f,
+                82f,
+                listOf(0xffb1ffff, 0xff29c4ef, 0xff126bd1, 0xff23389b, 0xff101633),
+            )
+            glow(378f, 775f, 193f, 0x998244ff)
+            glow(56f, 154f, 225f, 0x77202361)
+        } else {
+            fun ribbon(a: Long, b: Long) =
+                listOf(mix(a, 0xffffffff, .66f), a, mix(a, b, .5f), mix(b, dark, .6f), dark)
+            val k = theme.curve
+            wave(225f, -.55f, k * 92f, 84f, ribbon(first, second))
+            wave(183f, -.28f, k * 100f, 90f, ribbon(second, first))
+            wave(596f, .39f, k * 201f, 123f, ribbon(first, second))
+            wave(711f, .27f, k * 172f, 86f, ribbon(second, first))
+            glow(40f, 128f, 250f, (dark and 0xffffffL) or 0x77000000L)
+        }
         b.getPixels(pixels, 0, w, 0, 0, w, h)
         texture = b.asImageBitmap()
     }
@@ -157,22 +181,25 @@ class Field(val bounds: IntSize) {
 fun Aurora() {
     val scene = LocalScene.current
     val quiet = ReduceGlass.current
-    Box(
-        Modifier.fillMaxSize()
-            .onSizeChanged {
-                if (it.width > 0 && it.height > 0 && scene.field?.bounds != it)
-                    scene.field = Field(it)
-            }
-            .drawBehind {
-                if (!quiet)
-                    scene.field?.let {
-                        drawImage(
-                            it.texture,
-                            dstSize = IntSize(size.width.roundToInt(), size.height.roundToInt()),
-                        )
-                    }
-            }
-    )
+    val theme = LocalGlassTheme.current
+    key(theme) {
+        Box(
+            Modifier.fillMaxSize()
+                .onSizeChanged {
+                    if (it.width > 0 && it.height > 0 && scene.field?.bounds != it)
+                        scene.field = Field(it, theme)
+                }
+                .drawBehind {
+                    if (!quiet)
+                        scene.field?.let {
+                            drawImage(
+                                it.texture,
+                                dstSize = IntSize(size.width.roundToInt(), size.height.roundToInt()),
+                            )
+                        }
+                }
+        )
+    }
 }
 
 @Composable

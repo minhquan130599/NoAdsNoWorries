@@ -130,11 +130,12 @@ fun MiniPlayer(service: PlaybackService, expand: () -> Unit, close: () -> Unit) 
                                 contentDescription = if (pause) "Tạm dừng" else "Phát"
                             },
                     ) {
+                        val accent = mint
                         Canvas(Modifier.size(22.dp)) {
                             val w = size.width
                             if (pause)
                                 for (x in listOf(0.21f, 0.59f)) drawRect(
-                                    mint,
+                                    accent,
                                     Offset(w * x, w * .12f),
                                     Size(w * .20f, w * .76f),
                                 )
@@ -146,7 +147,7 @@ fun MiniPlayer(service: PlaybackService, expand: () -> Unit, close: () -> Unit) 
                                         lineTo(.22f * w, .92f * w)
                                         close()
                                     },
-                                    mint,
+                                    accent,
                                 )
                         }
                     }

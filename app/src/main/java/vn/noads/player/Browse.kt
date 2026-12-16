@@ -288,6 +288,7 @@ fun SettingsPane(
     sponsor: Boolean,
     sponsorChange: (Boolean) -> Unit,
     reduceChange: (Boolean) -> Unit,
+    themeChange: (GlassTheme) -> Unit,
 ) {
     val scroll = rememberScrollState()
     Column(
@@ -295,6 +296,7 @@ fun SettingsPane(
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         SectionTitle("Cài đặt")
+        ThemePicker(themeChange)
         Column(
             Modifier.fillMaxWidth()
                 .glass(

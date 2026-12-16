@@ -17,10 +17,12 @@ import androidx.compose.ui.semantics.*
 import androidx.compose.ui.unit.*
 import kotlin.math.*
 
-val mint = Color(0xFFACF3FF)
+val mint: Color
+    @Composable get() = LocalGlassTheme.current.accent
 val slate = Color(0xFF242744)
 val muted = Color(0xFFCED3EC)
-val ink = Color(0xFF090C20)
+val ink: Color
+    @Composable get() = LocalGlassTheme.current.background
 val lilac = Color(0xFFD0B8FF)
 val ReduceGlass = compositionLocalOf { false }
 private val rimForGlass =
@@ -42,7 +44,11 @@ fun Modifier.glass(
 ): Modifier {
     val shape = RoundedCornerShape(radius.dp)
     val quiet = ReduceGlass.current
-    val base = if (quiet && tint.alpha > 0f) tint.copy(alpha = .99f) else tint
+    val theme = LocalGlassTheme.current
+    val toned =
+        if (theme == GlassTheme.Aurora || tint.alpha == 0f || tint.alpha == 1f) tint
+        else lerp(theme.background, Color(theme.first), .16f).copy(alpha = tint.alpha)
+    val base = if (quiet && toned.alpha > 0f) toned.copy(alpha = .99f) else toned
     val start =
         if (refract && !quiet) this.shadow(10.dp, shape, clip = false).clip(shape).lens(radius)
         else this.clip(shape)
@@ -143,11 +149,7 @@ fun Orb(g: Glyph, label: String, click: () -> Unit, active: Boolean = false) {
     Box(
         Modifier.size(48.dp)
             .scale(zoom)
-            .glass(
-                25,
-                if (active) Color(0xCF8CF4FF) else Color(0x4621294B),
-                refract = g == Glyph.Paste,
-            )
+            .glass(25, if (active) mint else Color(0x4621294B), refract = g == Glyph.Paste)
             .semantics { contentDescription = label }
             .clickable(
                 interactionSource = source,
@@ -163,6 +165,7 @@ fun Orb(g: Glyph, label: String, click: () -> Unit, active: Boolean = false) {
 
 @Composable
 fun Dock(tab: Int, choose: (Int) -> Unit) {
+    val theme = LocalGlassTheme.current
     val labels = listOf("Khám phá", "Đã lưu", "Cài đặt")
     val symbols = listOf(Glyph.Search, Glyph.Save, Glyph.Sliders)
     val slide by
@@ -185,7 +188,14 @@ fun Dock(tab: Int, choose: (Int) -> Unit) {
                 val r = CornerRadius(size.height / 2)
                 val shine =
                     Brush.linearGradient(
-                        listOf(Color(0x8089EBFF), Color(0x525FABF6), Color(0x70B4FAFF)),
+                        if (theme == GlassTheme.Aurora)
+                            listOf(Color(0x8089EBFF), Color(0x525FABF6), Color(0x70B4FAFF))
+                        else
+                            listOf(
+                                theme.accent.copy(.52f),
+                                Color(theme.first).copy(.4f),
+                                theme.accent.copy(.44f),
+                            ),
                         origin,
                         origin + Offset(wid, size.height),
                     )

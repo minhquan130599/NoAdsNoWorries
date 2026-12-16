@@ -56,27 +56,39 @@ private fun DrawScope.hills(color: Color, base: Float, phase: Float, rough: Floa
 
 @Composable
 fun RecordCover(modifier: Modifier) {
+    val theme = LocalGlassTheme.current
+    val original = theme == GlassTheme.Aurora
+    val low = theme.background
+    val high = Color(theme.second)
+    val mid = Color(theme.first)
     Canvas(modifier) {
         val w = size.width
         val h = size.height
         val center = Offset(w * .805f, h * .47f)
         val r = min(h * .60f, w * .335f)
         drawRect(
-            Brush.linearGradient(listOf(Color(0xFF312760), Color(0xFF624DAB), Color(0xFFFFA4C2)))
+            Brush.linearGradient(
+                if (original) listOf(Color(0xFF312760), Color(0xFF624DAB), Color(0xFFFFA4C2))
+                else listOf(low, lerp(low, mid, .58f), high)
+            )
         )
         drawRect(
             Brush.radialGradient(
-                listOf(Color(0xFFFFBEAC), Color(0xFFBD7DC3), Color.Transparent),
+                if (original) listOf(Color(0xFFFFBEAC), Color(0xFFBD7DC3), Color.Transparent)
+                else listOf(theme.accent, lerp(mid, high, .54f), Color.Transparent),
                 Offset(.55f * w, h * .75f),
                 .95f * h,
             )
         )
         stars(11, 70)
-        hills(Color(0x8F834798), .65f, 3.2f, .55f)
-        hills(Color(0xFF483784), .79f, 1.5f, .35f)
-        hills(Color(0xFF231D54), .92f, 2.8f, .1f)
+        hills(if (original) Color(0x8F834798) else mid.copy(.6f), .65f, 3.2f, .55f)
+        hills(if (original) Color(0xFF483784) else lerp(low, mid, .45f), .79f, 1.5f, .35f)
+        hills(if (original) Color(0xFF231D54) else low, .92f, 2.8f, .1f)
         drawRect(
-            Brush.horizontalGradient(listOf(Color(0x9E100C38), Color.Transparent), endX = w * .68f)
+            Brush.horizontalGradient(
+                listOf(if (original) Color(0x9E100C38) else low.copy(.83f), Color.Transparent),
+                endX = w * .68f,
+            )
         )
         drawCircle(Color(0x54290E58), r * 1.015f, center + Offset(-.035f * r, .062f * r))
         val iris =
@@ -107,7 +119,8 @@ fun RecordCover(modifier: Modifier) {
         drawCircle(Color(0xFF101331), r * .36f, center)
         drawCircle(
             Brush.linearGradient(
-                listOf(Color(0xFFFAECCF), Color(0xFFFFA1B7), Color(0xFF9C66F5)),
+                if (original) listOf(Color(0xFFFAECCF), Color(0xFFFFA1B7), Color(0xFF9C66F5))
+                else listOf(theme.accent, high, mid),
                 center - Offset(.3f * r, .3f * r),
                 center + Offset(.3f * r, .3f * r),
             ),

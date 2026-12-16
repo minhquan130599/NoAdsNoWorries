@@ -142,10 +142,14 @@ class MainActivity : ComponentActivity() {
         if (savedInstanceState == null) receive(intent)
         setContent {
             val prefs = remember { getSharedPreferences("local", MODE_PRIVATE) }
+            var theme by remember {
+                mutableStateOf(GlassTheme.resolve(prefs.getString("glassTheme", null)))
+            }
             var reduced by remember { mutableStateOf(prefs.getBoolean("reduced", false)) }
             CompositionLocalProvider(
                 ReduceGlass provides reduced,
-                LocalScene provides remember { Scene() },
+                LocalGlassTheme provides theme,
+                LocalScene provides remember(theme) { Scene() },
             ) {
                 MaterialTheme(
                     colorScheme =
@@ -176,6 +180,10 @@ class MainActivity : ComponentActivity() {
                                     {
                                         reduced = it
                                         prefs.edit().putBoolean("reduced", it).apply()
+                                    },
+                                    { choice ->
+                                        theme = choice
+                                        prefs.edit().putString("glassTheme", choice.key).apply()
                                     },
                                 ) {
                                     shared = null
@@ -210,6 +218,7 @@ fun Home(
     service: PlaybackService,
     shared: String?,
     reduceChange: (Boolean) -> Unit,
+    themeChange: (GlassTheme) -> Unit,
     consume: () -> Unit,
 ) {
     val ctx = LocalContext.current
@@ -454,6 +463,7 @@ fun Home(
                             prefs.edit().putBoolean("sponsor", it).apply()
                         },
                         reduceChange,
+                        themeChange,
                     )
             }
             if (id != null) MiniPlayer(service, { showVideo(id) }, ::close)

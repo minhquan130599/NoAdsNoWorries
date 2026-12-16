@@ -1,4 +1,4 @@
-# Kiểm thử NoAdsNoWorries 0.3.3
+# Kiểm thử NoAdsNoWorries 0.3.4
 
 ## Tự động
 
@@ -11,6 +11,8 @@ Dùng một video công khai không yêu cầu đăng nhập. Lặp lại với 
 | Thao tác | Kết quả mong đợi |
 | --- | --- |
 | Chuyển tab, xoay máy và mở bàn phím | Vân nền uốn cong trong mép kính, chữ và biểu tượng vẫn sắc nét, thanh điều hướng không bị lệch |
+| Chọn lần lượt sáu giao diện Liquid Glass | Đánh dấu đúng một lựa chọn. Nền, nút, đĩa nhạc và thanh điều hướng đổi màu ngay |
+| Đổi giao diện rồi bật Giảm độ trong suốt và mở lại ứng dụng | Giữ cả hai lựa chọn |
 | Chạm thẻ chủ đề | Hiện kết quả tìm kiếm liên quan |
 | Bật Giảm độ trong suốt, đóng và mở lại | Nền các bảng đậm hơn và công tắc vẫn bật |
 | Chạm nút bảng nhớ tạm với liên kết đã sao chép | Mở video từ liên kết đã sao chép |

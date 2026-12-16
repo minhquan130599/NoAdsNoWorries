@@ -1,4 +1,4 @@
-# NoAdsNoWorries • Android 0.3.3
+# NoAdsNoWorries • Android 0.3.4
 
 Trình xem video độc lập, giao diện tiếng Việt. Bản thử nghiệm dành cho Android 8.0 trở lên. Ứng dụng không cần đăng nhập, VPN, root, máy chủ riêng hay thay đổi modem. Không sửa ứng dụng YouTube chính thức và không lọc mạng cho ứng dụng khác.
 
@@ -9,6 +9,7 @@ Trình xem video độc lập, giao diện tiếng Việt. Bản thử nghiệm 
 3. Chạm biểu tượng đánh dấu **Lưu video** để giữ liên kết và vị trí xem trên máy. Không tải tệp video. Chạm lại biểu tượng đánh dấu trong mục **Đã lưu** để xóa.
 4. Bật **Cài đặt → SponsorBlock** nếu muốn tự tua qua phần tài trợ đã được cộng đồng đánh dấu. Tính năng này độc lập với quảng cáo được nền tảng phân phối.
 5. Chọn **Cài đặt → Giảm độ trong suốt** để tăng độ tương phản. Ô tìm kiếm, nút dán và thanh điều hướng lấy mẫu hình nền, làm mờ và mô phỏng khúc xạ ở mép. Bảng trống Đã lưu và bảng Cài đặt khi vừa màn hình cũng dùng hiệu ứng này. Các thẻ còn lại dùng lớp sáng và viền. Không chụp nội dung video.
+6. Trong **Cài đặt → Liquid Glass**, chạm vào một trong sáu hình xem trước để đổi giao diện. Ứng dụng tự lưu trên máy. Chọn **Cực quang** để trở về giao diện ban đầu.
 
 ## Phát nền và cửa sổ nổi
 

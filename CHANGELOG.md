@@ -1,5 +1,11 @@
 # NoAdsNoWorries
 
+## 0.3.4
+
+- Thêm bộ chọn Liquid Glass với hình xem trước cho Cực quang, Đại dương, Anh đào, Hoàng hôn, Ngọc bích và Than chì.
+- Lưu lựa chọn trên thiết bị và giữ chế độ Giảm độ trong suốt độc lập.
+- Đồng bộ màu nền, nút, thanh điều hướng, trình phát thu nhỏ và bìa đĩa nhạc.
+
 ## 0.3.3
 
 - Mô phỏng khúc xạ và làm mờ hình nền ở ô tìm kiếm, nút dán và thanh điều hướng.
