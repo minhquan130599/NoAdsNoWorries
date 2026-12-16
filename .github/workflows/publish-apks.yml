@@ -1,0 +1,46 @@
+name: Publish Android v0.3.3
+on:
+  push:
+    branches: [publish/android-v0.3.3]
+    paths: ['release-input/READY']
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify APK, publish prerelease and verify download
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag=v0.3.3
+          target=a49bcde023663a0c5ab2ad628a5b5c9fbb37b094
+          apk=NoAdsNoWorries-0.3.3.apk
+          digest=15e9968b6c1e6f5dac62be2c4ba64924a1f54cec9b259ee6566558e60e7520d4
+          test "$(git rev-parse "$target^{tree}")" = 45e6c8cec7c40e2f12cf994052722c92262b86ee
+          if git show-ref --verify --quiet "refs/tags/$tag"; then
+            test "$(git rev-list -n 1 "$tag")" = "$target"
+          fi
+          cat release-input/part-* > "$apk"
+          echo "$digest  $apk" | sha256sum -c -
+          if gh release view "$tag" >/dev/null 2>&1; then
+            if ! gh release view "$tag" --json assets --jq '.assets[].name' | grep -Fxq "$apk"; then
+              gh release upload "$tag" "$apk"
+            fi
+          else
+            gh release create "$tag" "$apk" --target "$target" --prerelease --title "NoAdsNoWorries v0.3.3 – Liquid Glass" --notes "Giao diện Liquid Glass với hiệu ứng khúc xạ hình nền, thanh điều hướng co giãn và tùy chọn giảm độ trong suốt. Hỗ trợ xem toàn màn hình và tiếp tục phát trong cửa sổ nhỏ khi tìm kiếm.
+
+          Bản thử nghiệm Android 8.0 trở lên, ký bằng khóa debug. Cài cập nhật trực tiếp từ bản v0.3.2 đã chia sẻ. Cài song song với bản v0.3.0 và dùng dữ liệu riêng. Chưa kiểm thử phát video trên điện thoại thật.
+
+          SHA-256: $digest"
+          fi
+          gh release download "$tag" --pattern "$apk" --dir verified
+          echo "$digest  verified/$apk" | sha256sum -c -
+          gh release view "$tag" --json url --jq '.url'
