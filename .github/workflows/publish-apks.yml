@@ -21,6 +21,12 @@ jobs:
         run: |
           set -euo pipefail
           cd release-input
+          cat part-[0-9] > input.pack
+          echo 'bcc3ce9c5470a96e80746ce635f6b8fb800170e790bd2aac08a6ff6af3c8de0e  input.pack' | sha256sum -c -
+          git unpack-objects <input.pack
+          git cat-file blob 63e3d6eb8bd5208a01768a6c478cfb6f48aac9f9 > NoAdsNoWorries-0.1.0.apk
+          git cat-file blob cfdf6fe2d86b3dfdb72162a35b88c443af871fc4 > NoAdsNoWorries-0.2.0.apk
+          git cat-file blob 8eee66ce7d07f49fa2d3690a611ef28aed9f04c3 > NoAdsNoWorries-0.3.0.apk
           echo '3c3db88864289fcfd7b022b80751dba7477a203d98584fbbbd7b856b0ffbc111  NoAdsNoWorries-0.1.0.apk' | sha256sum -c -
           git cat-file -e 'd1c2f453e0d694c5610b79c145dfde84460936de^{commit}'
           if git rev-parse --verify --quiet 'refs/tags/v0.1.0' >/dev/null; then test "$(git rev-list -n 1 'v0.1.0')" = 'd1c2f453e0d694c5610b79c145dfde84460936de'; fi
