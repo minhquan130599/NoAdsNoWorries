@@ -1,0 +1,358 @@
+package vn.noads.player
+
+import android.content.*
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.*
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.*
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.*
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.*
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.*
+import coil.compose.AsyncImage
+import kotlinx.coroutines.*
+import org.json.JSONArray
+
+val mint = Color(0xFF78EDC2)
+val slate = Color(0xFF1B272F)
+val muted = Color(0xFFA5B5C2)
+val ink = Color(0xFF10181F)
+val rounded = RoundedCornerShape(18.dp)
+
+class MainActivity : ComponentActivity() {
+    private var shared by mutableStateOf<String?>(null)
+
+    private fun receive(i: Intent) {
+        if (i.action == Intent.ACTION_SEND)
+            shared = i.getStringExtra(Intent.EXTRA_TEXT).orEmpty().take(2000)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        receive(intent)
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        if (savedInstanceState == null) receive(intent)
+        setContent {
+            MaterialTheme(
+                colorScheme =
+                    darkColorScheme(
+                        primary = mint,
+                        onPrimary = ink,
+                        background = ink,
+                        surface = ink,
+                        onSurface = Color.White,
+                        surfaceVariant = slate,
+                        onSurfaceVariant = muted,
+                    )
+            ) {
+                Surface(Modifier.fillMaxSize().safeDrawingPadding()) {
+                    Home(shared) { shared = null }
+                }
+            }
+        }
+    }
+}
+
+private fun readClips(prefs: SharedPreferences): List<Clip> =
+    runCatching {
+            val list = JSONArray(prefs.getString("saved", "[]"))
+            List(list.length()) { i ->
+                list.getJSONArray(i).let {
+                    Clip(it.getString(0), it.getString(1), it.getString(2), it.getString(3))
+                }
+            }
+        }
+        .getOrDefault(emptyList())
+
+@Composable
+fun Home(shared: String?, consume: () -> Unit) {
+    val ctx = LocalContext.current
+    val prefs = remember { ctx.getSharedPreferences("local", Context.MODE_PRIVATE) }
+    var saved by remember { mutableStateOf(readClips(prefs)) }
+    var sponsor by remember { mutableStateOf(prefs.getBoolean("sponsor", false)) }
+    var video by rememberSaveable { mutableStateOf<String?>(null) }
+    var query by rememberSaveable { mutableStateOf("") }
+    var term by rememberSaveable { mutableStateOf("") }
+    var tab by rememberSaveable { mutableIntStateOf(0) }
+    var list by remember { mutableStateOf(emptyList<Clip>()) }
+    var message by remember { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
+    var retry by remember { mutableIntStateOf(0) }
+    val keyboard = LocalSoftwareKeyboardController.current
+    fun toggle(c: Clip) {
+        if (saved.any { it.id == c.id }) prefs.edit().remove("pos." + c.id).apply()
+        saved =
+            if (saved.any { it.id == c.id }) saved.filterNot { it.id == c.id }
+            else listOf(c) + saved
+        val data = JSONArray()
+        saved.forEach { data.put(JSONArray(listOf(it.id, it.title, it.channel, it.image))) }
+        prefs.edit().putString("saved", data.toString()).apply()
+    }
+    fun submit(value: String) {
+        keyboard?.hide()
+        query = value.trim().take(500)
+        tab = 0
+        val id = Rules.id(query)
+        if (id != null) {
+            video = id
+            return
+        }
+        if (query.contains("://")) {
+            term = ""
+            message = "Liên kết không hợp lệ. Hãy dùng link video YouTube."
+            return
+        }
+        term = query
+        retry++
+    }
+    LaunchedEffect(shared) {
+        if (shared != null) {
+            val id = Rules.id(shared)
+            if (id != null) video = id
+            else {
+                video = null
+                tab = 0
+                term = ""
+                message = "Không tìm thấy liên kết video YouTube."
+            }
+            consume()
+        }
+    }
+    LaunchedEffect(term, retry) {
+        list = emptyList()
+        busy = false
+        if (term.isNotEmpty()) {
+            busy = true
+            message = ""
+            try {
+                list = withContext(Dispatchers.IO) { VideoSource.search(term) }
+                if (list.isEmpty()) message = "Không có video phù hợp. Hãy thử từ khóa khác."
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                message = "Không tải được kết quả. Kiểm tra mạng hoặc thử dán liên kết video."
+            } finally {
+                busy = false
+            }
+        }
+    }
+    BackHandler(video != null || tab != 0 || term.isNotEmpty()) {
+        when {
+            video != null -> video = null
+            tab != 0 -> tab = 0
+            else -> {
+                term = ""
+                query = ""
+                message = ""
+            }
+        }
+    }
+    val id = video
+    if (id != null) {
+        key(id) { Watch(id, sponsor, saved.any { it.id == id }, ::toggle) { video = null } }
+        return
+    }
+    Column(Modifier.fillMaxSize().padding(horizontal = 18.dp)) {
+        Row(
+            Modifier.fillMaxWidth().padding(vertical = 16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Image(painterResource(R.drawable.noads), null, Modifier.size(44.dp))
+            Spacer(Modifier.width(10.dp))
+            Text(
+                "NoAdsNoWorries",
+                fontSize = 21.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = (-0.6).sp,
+            )
+        }
+        Row(
+            Modifier.horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(9.dp),
+        ) {
+            listOf("Tìm kiếm", "Đã lưu", "Cài đặt").forEachIndexed { i, name ->
+                FilterChip(
+                    selected = tab == i,
+                    onClick = { tab = i },
+                    label = { Text(name) },
+                    colors =
+                        FilterChipDefaults.filterChipColors(
+                            selectedContainerColor = mint,
+                            selectedLabelColor = ink,
+                        ),
+                )
+            }
+        }
+        Spacer(Modifier.height(12.dp))
+        if (tab == 2) {
+            Column(
+                Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                Surface(shape = rounded, color = slate) {
+                    Column(Modifier.padding(18.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                "SponsorBlock",
+                                Modifier.weight(1f),
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 19.sp,
+                            )
+                            Switch(
+                                checked = sponsor,
+                                onCheckedChange = {
+                                    sponsor = it
+                                    prefs.edit().putBoolean("sponsor", it).apply()
+                                },
+                            )
+                        }
+                        Text(
+                            "Tự bỏ qua đoạn tài trợ đã được cộng đồng đánh dấu. Khi bật, ứng dụng gửi mã video đến sponsor.ajay.app.",
+                            color = muted,
+                        )
+                    }
+                }
+                Text("Quyền riêng tư", fontWeight = FontWeight.Bold)
+                Text(
+                    "Danh sách đã lưu và vị trí xem của video đã lưu nằm trên máy. Từ khóa và yêu cầu phát được gửi tới YouTube. Không cần đăng nhập. Ứng dụng chỉ hoạt động trong trình phát này.",
+                    color = muted,
+                )
+                Text(
+                    "NoAdsNoWorries 0.1.0 • GPL-3.0\nNewPipeExtractor · Media3 · Coil · OkHttp",
+                    color = muted,
+                )
+            }
+            return@Column
+        }
+        if (tab == 0) {
+            OutlinedTextField(
+                value = query,
+                onValueChange = { query = it.take(500) },
+                singleLine = true,
+                shape = rounded,
+                modifier = Modifier.fillMaxWidth(),
+                placeholder = { Text("Từ khóa hoặc link YouTube", fontSize = 14.sp) },
+                trailingIcon = {
+                    TextButton(onClick = { submit(query) }, enabled = query.isNotBlank()) {
+                        Text("Mở")
+                    }
+                },
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                keyboardActions = KeyboardActions(onSearch = { submit(query) }),
+            )
+            Spacer(Modifier.height(16.dp))
+            if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
+            if (message.isNotEmpty()) {
+                Text(message, color = muted)
+                if (term.isNotEmpty()) TextButton(onClick = { retry++ }) { Text("Thử lại") }
+            }
+            if (term.isBlank() && message.isBlank()) {
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    Surface(
+                        shape = rounded,
+                        color = Color(0xFF173B39),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Column(Modifier.padding(22.dp)) {
+                            Text(
+                                "Xem theo cách của bạn",
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 23.sp,
+                                color = mint,
+                            )
+                            Spacer(Modifier.height(10.dp))
+                            Text(
+                                "Từ YouTube, nhấn Chia sẻ rồi chọn NoAdsNoWorries để mở video tại đây.",
+                                color = Color(0xFFD0EAE3),
+                            )
+                        }
+                    }
+                    Text(
+                        "Khám phá",
+                        Modifier.padding(vertical = 18.dp),
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 18.sp,
+                    )
+                    listOf(
+                            "Nhạc acoustic Việt",
+                            "Du lịch Việt Nam",
+                            "Khám phá vũ trụ",
+                            "Âm thanh thiên nhiên",
+                        )
+                        .forEach { category ->
+                            Row(
+                                Modifier.fillMaxWidth()
+                                    .clickable { submit(category) }
+                                    .padding(vertical = 15.dp)
+                            ) {
+                                Text(category, Modifier.weight(1f))
+                                Text("↗", color = mint)
+                            }
+                            HorizontalDivider(color = slate)
+                        }
+                }
+            }
+        }
+        if (tab == 1 && saved.isEmpty())
+            Text("Nhấn Lưu bên dưới video để xem lại ở đây.", color = muted)
+        val visible = if (tab == 0) list else saved
+        LazyColumn(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            items(visible, key = { it.id }) { clip ->
+                Row(
+                    Modifier.fillMaxWidth()
+                        .clip(rounded)
+                        .background(slate)
+                        .clickable { video = clip.id }
+                        .padding(10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    AsyncImage(
+                        clip.image,
+                        null,
+                        modifier =
+                            Modifier.width(115.dp)
+                                .aspectRatio(16f / 9)
+                                .clip(RoundedCornerShape(10.dp)),
+                        contentScale = ContentScale.Crop,
+                    )
+                    Column(Modifier.weight(1f).padding(start = 10.dp)) {
+                        Text(
+                            clip.title,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 14.sp,
+                        )
+                        Text(
+                            clip.channel,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            color = muted,
+                            fontSize = 12.sp,
+                        )
+                    }
+                    if (tab == 1) TextButton(onClick = { toggle(clip) }) { Text("Bỏ") }
+                }
+            }
+        }
+    }
+}

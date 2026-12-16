@@ -1,0 +1,9 @@
+dependencyResolutionManagement {
+    repositories {
+        google { content { includeGroupByRegex 'androidx.*'; includeGroupByRegex 'com.android.*'; includeGroupByRegex 'com.google.android.*' } }
+        mavenCentral()
+        maven { url 'https://jitpack.io'; content { includeGroupByRegex 'com.github.[Tt]eam[Nn]ew[Pp]ipe' } }
+    }
+}
+rootProject.name = 'NoAdsNoWorries'
+include ':app'
