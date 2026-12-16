@@ -1,4 +1,4 @@
-# Kiểm thử NoAdsNoWorries 0.3.2
+# Kiểm thử NoAdsNoWorries 0.3.3
 
 ## Tự động
 
@@ -10,6 +10,7 @@ Dùng một video công khai không yêu cầu đăng nhập. Lặp lại với 
 
 | Thao tác | Kết quả mong đợi |
 | --- | --- |
+| Chuyển tab, xoay máy và mở bàn phím | Vân nền uốn cong trong mép kính, chữ và biểu tượng vẫn sắc nét, thanh điều hướng không bị lệch |
 | Chạm thẻ chủ đề | Hiện kết quả tìm kiếm liên quan |
 | Bật Giảm độ trong suốt, đóng và mở lại | Nền các bảng đậm hơn và công tắc vẫn bật |
 | Chạm nút bảng nhớ tạm với liên kết đã sao chép | Mở video từ liên kết đã sao chép |

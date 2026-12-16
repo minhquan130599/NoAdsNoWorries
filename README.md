@@ -1,4 +1,4 @@
-# NoAdsNoWorries • Android 0.3.2
+# NoAdsNoWorries • Android 0.3.3
 
 Trình xem video độc lập, giao diện tiếng Việt. Bản thử nghiệm dành cho Android 8.0 trở lên. Ứng dụng không cần đăng nhập, VPN, root, máy chủ riêng hay thay đổi modem. Không sửa ứng dụng YouTube chính thức và không lọc mạng cho ứng dụng khác.
 
@@ -8,7 +8,7 @@ Trình xem video độc lập, giao diện tiếng Việt. Bản thử nghiệm 
 2. Chạm vào kết quả. Nhấn **Toàn màn hình** để chuyển ngang, hoặc xoay điện thoại khi chế độ tự xoay của hệ thống đang bật. Nhấn Back để thoát toàn màn hình. Chọn độ phân giải nếu có nhiều lựa chọn. Nếu không phát được, chọn **Thử lại** hoặc **Mở bên ngoài**. Khi mở ngoài, ứng dụng đích quyết định việc hiển thị quảng cáo.
 3. Chạm biểu tượng đánh dấu **Lưu video** để giữ liên kết và vị trí xem trên máy. Không tải tệp video. Chạm lại biểu tượng đánh dấu trong mục **Đã lưu** để xóa.
 4. Bật **Cài đặt → SponsorBlock** nếu muốn tự tua qua phần tài trợ đã được cộng đồng đánh dấu. Tính năng này độc lập với quảng cáo được nền tảng phân phối.
-5. Chọn **Cài đặt → Giảm độ trong suốt** để tăng độ tương phản. Hiệu ứng kính được vẽ bằng các lớp màu và viền sáng trong Compose.
+5. Chọn **Cài đặt → Giảm độ trong suốt** để tăng độ tương phản. Ô tìm kiếm, nút dán và thanh điều hướng lấy mẫu hình nền, làm mờ và mô phỏng khúc xạ ở mép. Bảng trống Đã lưu và bảng Cài đặt khi vừa màn hình cũng dùng hiệu ứng này. Các thẻ còn lại dùng lớp sáng và viền. Không chụp nội dung video.
 
 ## Phát nền và cửa sổ nổi
 
@@ -35,7 +35,7 @@ Thêm `-PparallelInstall=true` vào lệnh build để tạo bản cài song son
 
 ## Thành phần
 
-- Glass.kt định nghĩa màu sắc, hiệu ứng kính và biểu tượng. Artwork.kt vẽ hình minh họa. Browse.kt chứa ô tìm kiếm, thẻ chủ đề, danh sách và cài đặt.
+- Optics.kt tạo hình nền và mô phỏng thấu kính. Glass.kt định nghĩa màu sắc, hiệu ứng kính và biểu tượng. Artwork.kt vẽ hình minh họa. Browse.kt chứa ô tìm kiếm, thẻ chủ đề, danh sách và cài đặt.
 - MainActivity.kt quản lý giao diện Compose, tìm kiếm, chia sẻ, lưu liên kết trên máy.
 - Rules.kt kiểm tra liên kết và xác định vị trí kết thúc đoạn tài trợ. Bộ kiểm thử ở RulesTest.kt.
 - VideoSource.kt cô lập NewPipeExtractor, OkHttp và API SponsorBlock.

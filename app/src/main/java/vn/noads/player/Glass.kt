@@ -23,113 +23,82 @@ val muted = Color(0xFFCED3EC)
 val ink = Color(0xFF090C20)
 val lilac = Color(0xFFD0B8FF)
 val ReduceGlass = compositionLocalOf { false }
-private val pearl = Color.White
-private val rim =
+private val rimForGlass =
     Brush.linearGradient(
-        listOf(
-            Color(0xB4FFFFFF),
-            Color(0x21FFFFFF),
-            Color(0x55C8D4FF),
-            Color(0x15FFFFFF),
-            Color(0x95C6EEFF),
-        )
+        0f to Color.White,
+        .16f to Color(0x99E6FFFF),
+        .34f to Color(0x32EEFAFF),
+        .66f to Color(0x40DDDFFF),
+        .89f to Color(0xC4E8FFFF),
+        1f to Color.White,
     )
-private val glaze =
-    Brush.linearGradient(listOf(Color(0x27FFFFFF), Color(0x0CFFFFFF), Color(0x1DAFB9FF)))
 
 @Composable
 fun Modifier.glass(
     radius: Int = 26,
     tint: Color = Color(0x51232A54),
+    refract: Boolean = false,
     action: (() -> Unit)? = null,
 ): Modifier {
     val shape = RoundedCornerShape(radius.dp)
-    val base = if (ReduceGlass.current && tint.alpha > 0f) tint.copy(alpha = .98f) else tint
-    val layer = this.clip(shape).background(base).background(glaze).border(1.dp, rim, shape)
-    return if (action == null) layer else layer.clickable(onClick = action)
-}
-
-// The wallpaper is drawn once behind all translucent surfaces. Only the glass changes on press.
-@Composable
-fun Aurora() {
     val quiet = ReduceGlass.current
-    Box(
-        Modifier.fillMaxSize().drawWithCache {
-            val w = size.width
-            val h = size.height
-            val sky =
-                Brush.linearGradient(
-                    listOf(
-                        Color(0xFF1C2354),
-                        Color(0xFF0B1027),
-                        Color(0xFF131431),
-                        Color(0xFF071223),
+    val base = if (quiet && tint.alpha > 0f) tint.copy(alpha = .99f) else tint
+    val start =
+        if (refract && !quiet) this.shadow(10.dp, shape, clip = false).clip(shape).lens(radius)
+        else this.clip(shape)
+    val layer =
+        start
+            .background(base)
+            .drawWithCache {
+                val h = size.height
+                val w = size.width
+                val polish =
+                    Brush.verticalGradient(
+                        0f to Color(0x74FFFFFF),
+                        .055f to Color(0x36FFFFFF),
+                        .22f to Color(0x12FFFFFF),
+                        .56f to Color(0x07FFFFFF),
+                        .8f to Color(0x16AADEFF),
+                        .965f to Color(0x42DEF6FF),
+                        1f to Color(0x16FFFFFF),
                     )
-                )
-            val light =
-                Brush.radialGradient(
-                    listOf(Color(0xB8773CBB), Color.Transparent),
-                    Offset(w * .97f, h * .08f),
-                    w * .92f,
-                )
-            val blue =
-                Brush.radialGradient(
-                    listOf(Color(0x92397FCF), Color.Transparent),
-                    Offset(0f, h * .65f),
-                    w * .8f,
-                )
-            val ribbon =
-                Path().apply {
-                    moveTo(-.1f * w, .55f * h)
-                    cubicTo(w * .25f, h * .24f, w * .7f, h * .35f, 1.1f * w, -.09f * h)
-                    lineTo(w * 1.1f, .02f * h)
-                    cubicTo(.79f * w, h * .43f, .2f * w, h * .27f, -.1f * w, h * .71f)
-                    close()
-                }
-            val silk =
-                Brush.linearGradient(
-                    listOf(
-                        Color(0x2079CAFF),
-                        Color(0xC784D6FF),
-                        Color(0x72596ADD),
-                        Color(0xA8F2A5FE),
-                        Color(0x20430FA0),
-                    ),
-                    Offset(0f, 0f),
-                    Offset(.64f * w, .43f * h),
-                )
-            val arc =
-                Path().apply {
-                    moveTo(-w * .2f, .55f * h)
-                    cubicTo(.06f * w, h * 1.08f, .84f * w, h * .59f, 1.2f * w, h * .86f)
-                    lineTo(w * 1.2f, .96f * h)
-                    cubicTo(.7f * w, h * .63f, .23f * w, 1.19f * h, -.2f * w, h * .77f)
-                    close()
-                }
-            val shine =
-                Brush.linearGradient(
-                    listOf(
-                        Color(0x550851BD),
-                        Color(0x8E836AF8),
-                        Color(0x356B55D4),
-                        Color(0xEE75EFFF),
-                        Color(0x182F4477),
-                    ),
-                    Offset(.62f * w, .6f * h),
-                    Offset(.8f * w, h),
-                )
-            onDrawBehind {
-                drawRect(sky)
-                if (!quiet) {
-                    drawRect(light)
-                    drawRect(blue)
-                    drawPath(ribbon, silk, alpha = .68f)
-                    drawPath(arc, shine, alpha = .72f)
-                    drawPath(arc, Color.White.copy(alpha = .2f), style = Stroke(.7.dp.toPx()))
+                val glint =
+                    Brush.radialGradient(
+                        listOf(Color(0x60FFFFFF), Color.Transparent),
+                        Offset(w * .15f, -h * .12f),
+                        min(h * .48f, w * .23f),
+                    )
+                val r = min(radius.dp.toPx(), min(w, h) / 2f)
+                val edge = 1.35.dp.toPx()
+                val bevel =
+                    Brush.linearGradient(
+                        listOf(
+                            Color(0x46FFFFFF),
+                            Color.Transparent,
+                            Color(0x397DCBFF),
+                            Color(0x55FFFFFF),
+                        )
+                    )
+                onDrawWithContent {
+                    if (!quiet) {
+                        drawRect(polish, alpha = if (h > 100.dp.toPx()) .42f else .9f)
+                        drawRect(glint, alpha = if (h > 100.dp.toPx()) .28f else .76f)
+                    }
+                    drawContent()
+                    if (!quiet && w > 6 * edge && h > 6 * edge) {
+                        val d = edge * 1.65f
+                        drawRoundRect(
+                            bevel,
+                            Offset(d, d),
+                            Size(w - 2 * d, h - 2 * d),
+                            CornerRadius(max(0f, r - d)),
+                            style = Stroke(edge * 1.7f),
+                        )
+                    }
                 }
             }
-        }
-    )
+            .border(if (quiet) .7.dp else 1.2.dp, rimForGlass, shape)
+    return if (action == null) layer else layer.clickable(onClick = action)
 }
 
 enum class Glyph(val data: String) {
@@ -174,7 +143,11 @@ fun Orb(g: Glyph, label: String, click: () -> Unit, active: Boolean = false) {
     Box(
         Modifier.size(48.dp)
             .scale(zoom)
-            .glass(25, if (active) Color(0xFFAAF1FE) else Color(0x4621294B))
+            .glass(
+                25,
+                if (active) Color(0xCF8CF4FF) else Color(0x4621294B),
+                refract = g == Glyph.Paste,
+            )
             .semantics { contentDescription = label }
             .clickable(
                 interactionSource = source,
@@ -201,23 +174,35 @@ fun Dock(tab: Int, choose: (Int) -> Unit) {
     Box(
         Modifier.fillMaxWidth()
             .padding(horizontal = 18.dp, vertical = 10.dp)
-            .glass(38, Color(0x92151B3B))
+            .glass(38, Color(0x84151B3B), refract = true)
             .padding(5.dp)
     ) {
         Box(
             Modifier.matchParentSize().drawBehind {
-                val wid = size.width / 3
-                val origin = Offset(slide * wid, 0f)
+                val extra = abs(slide - slide.roundToInt()) * size.height * .37f
+                val wid = size.width / 3 + extra
+                val origin = Offset(slide * size.width / 3 - extra / 2f, 0f)
                 val r = CornerRadius(size.height / 2)
                 val shine =
                     Brush.linearGradient(
-                        listOf(Color(0x7AB5E7FF), Color(0x458F85EF), Color(0x47D7FEFF)),
+                        listOf(Color(0x8089EBFF), Color(0x525FABF6), Color(0x70B4FAFF)),
                         origin,
                         origin + Offset(wid, size.height),
                     )
                 drawRoundRect(shine, origin, Size(wid, size.height), r)
                 drawRoundRect(
-                    Color(0x72F5FFFF),
+                    Brush.verticalGradient(
+                        0f to Color(0xAEFFFFFF),
+                        .13f to Color(0x24FFFFFF),
+                        .68f to Color(0x04012A64),
+                        1f to Color(0x65D8FBFF),
+                    ),
+                    origin,
+                    Size(wid, size.height),
+                    r,
+                )
+                drawRoundRect(
+                    rimForGlass,
                     origin,
                     Size(wid, size.height),
                     r,

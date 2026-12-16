@@ -1,5 +1,11 @@
 # NoAdsNoWorries
 
+## 0.3.3
+
+- Mô phỏng khúc xạ và làm mờ hình nền ở ô tìm kiếm, nút dán và thanh điều hướng.
+- Thêm hiệu ứng kéo giãn khi chuyển tab và viền phản chiếu theo hướng sáng.
+- Giữ mã gói cài song song của 0.3.2.
+
 ## 0.3.2
 
 - Thiết kế Liquid Glass với nền chuyển màu, thanh điều hướng nổi và các nút điều khiển đồng bộ trên trình phát và thanh thu nhỏ.

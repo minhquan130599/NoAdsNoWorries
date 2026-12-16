@@ -39,7 +39,7 @@ fun Wordmark() {
 fun SearchField(value: String, edit: (String) -> Unit, submit: () -> Unit, clear: () -> Unit) {
     Row(
         Modifier.fillMaxWidth()
-            .glass(32)
+            .glass(32, refract = true)
             .padding(start = 18.dp, end = 5.dp, top = 5.dp, bottom = 5.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -289,12 +289,19 @@ fun SettingsPane(
     sponsorChange: (Boolean) -> Unit,
     reduceChange: (Boolean) -> Unit,
 ) {
+    val scroll = rememberScrollState()
     Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
+        Modifier.fillMaxSize().verticalScroll(scroll),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         SectionTitle("Cài đặt")
-        Column(Modifier.fillMaxWidth().glass()) {
+        Column(
+            Modifier.fillMaxWidth()
+                .glass(
+                    tint = Color(0x93121939),
+                    refract = !scroll.canScrollForward && !scroll.canScrollBackward,
+                )
+        ) {
             SettingLine(
                 Glyph.Spark,
                 "Giảm độ trong suốt",
@@ -315,7 +322,12 @@ fun SettingsPane(
             )
         }
         Column(
-            Modifier.fillMaxWidth().glass().padding(20.dp),
+            Modifier.fillMaxWidth()
+                .glass(
+                    tint = Color(0x93121939),
+                    refract = !scroll.canScrollForward && !scroll.canScrollBackward,
+                )
+                .padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Text("Mở video từ YouTube", fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
@@ -332,7 +344,7 @@ fun SettingsPane(
             )
         }
         Text(
-            "NoAdsNoWorries 0.3.2  •  GPL-3.0\nNewPipeExtractor · Media3 · Coil · OkHttp",
+            "NoAdsNoWorries ${BuildConfig.VERSION_NAME}  •  GPL-3.0\nNewPipeExtractor · Media3 · Coil · OkHttp",
             fontSize = 12.sp,
             color = muted,
             modifier = Modifier.padding(8.dp),

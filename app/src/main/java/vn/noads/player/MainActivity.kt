@@ -143,7 +143,10 @@ class MainActivity : ComponentActivity() {
         setContent {
             val prefs = remember { getSharedPreferences("local", MODE_PRIVATE) }
             var reduced by remember { mutableStateOf(prefs.getBoolean("reduced", false)) }
-            CompositionLocalProvider(ReduceGlass provides reduced) {
+            CompositionLocalProvider(
+                ReduceGlass provides reduced,
+                LocalScene provides remember { Scene() },
+            ) {
                 MaterialTheme(
                     colorScheme =
                         darkColorScheme(
@@ -423,7 +426,7 @@ fun Home(
                         Column(
                             Modifier.fillMaxWidth()
                                 .verticalScroll(rememberScrollState())
-                                .glass()
+                                .glass(tint = Color(0x93121939), refract = true)
                                 .padding(25.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
