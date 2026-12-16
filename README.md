@@ -1,4 +1,4 @@
-# NoAdsNoWorries • Android 0.3.4
+# NoAdsNoWorries • Android 0.3.5
 
 Trình xem video độc lập, giao diện tiếng Việt. Bản thử nghiệm dành cho Android 8.0 trở lên. Ứng dụng không cần đăng nhập, VPN, root, máy chủ riêng hay thay đổi modem. Không sửa ứng dụng YouTube chính thức và không lọc mạng cho ứng dụng khác.
 

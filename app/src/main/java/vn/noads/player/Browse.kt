@@ -346,7 +346,7 @@ fun SettingsPane(
             )
         }
         Text(
-            "NoAdsNoWorries ${BuildConfig.VERSION_NAME}  •  GPL-3.0\nNewPipeExtractor · Media3 · Coil · OkHttp",
+            "NoAdsNoWorries ${BuildConfig.VERSION_NAME}",
             fontSize = 12.sp,
             color = muted,
             modifier = Modifier.padding(8.dp),

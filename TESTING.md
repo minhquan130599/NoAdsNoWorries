@@ -1,4 +1,4 @@
-# Kiểm thử NoAdsNoWorries 0.3.4
+# Kiểm thử NoAdsNoWorries 0.3.5
 
 ## Tự động
 

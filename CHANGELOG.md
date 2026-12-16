@@ -1,5 +1,9 @@
 # NoAdsNoWorries
 
+## 0.3.5
+
+- Chỉ hiển thị tên ứng dụng và phiên bản ở cuối màn hình Cài đặt. Thông tin giấy phép và thư viện vẫn có trong mã nguồn.
+
 ## 0.3.4
 
 - Thêm bộ chọn Liquid Glass với hình xem trước cho Cực quang, Đại dương, Anh đào, Hoàng hôn, Ngọc bích và Than chì.
