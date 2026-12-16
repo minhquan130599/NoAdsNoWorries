@@ -1,0 +1,29 @@
+name: iOS validation
+on:
+  push:
+    branches: ['preview/v1.0.0']
+    paths: ['ios/**', '.github/workflows/ios.yml']
+permissions:
+  contents: read
+jobs:
+  ios:
+    runs-on: macos-15
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Test links and library
+        run: swiftc ios/Library.swift ios/Tests/main.swift -o "$RUNNER_TEMP/check" && "$RUNNER_TEMP/check"
+      - name: Compile iPhone and simulator
+        run: |
+          set -eo pipefail
+          for sdk in iphoneos iphonesimulator; do
+            xcodebuild -project ios/NoAdsNoWorries.xcodeproj -target NoAdsNoWorries -configuration Debug -sdk "$sdk" SYMROOT="$RUNNER_TEMP/out" CODE_SIGNING_ALLOWED=NO ONLY_ACTIVE_ARCH=NO build | tee "$RUNNER_TEMP/build.log"
+          done
+          ditto -c -k --keepParent "$RUNNER_TEMP/out/Debug-iphonesimulator/NoAdsNoWorries.app" NoAdsNoWorries-Simulator.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NoAdsNoWorries-iOS-Simulator
+          path: NoAdsNoWorries-Simulator.zip
+          if-no-files-found: error

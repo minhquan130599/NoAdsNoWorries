@@ -1,0 +1,20 @@
+import Foundation
+let clip = Video.parse("https://youtu.be/abcdefghijk?t=8")!
+precondition(Video.parse("https://m.youtube.com/watch?v=abcdefghijk")==clip)
+precondition(Video.parse("https://youtube.com/shorts/abcdefghijk")==clip)
+precondition(Video.parse("https://youtube.com.invalid/watch?v=abcdefghijk")==nil)
+precondition(Video.parse("https://youtube.com/watch?v=invalid")==nil)
+var shelf = Shelf()
+shelf.toggle(clip)
+shelf.toggle(clip,inList:"Lofi")
+shelf.log(clip)
+shelf.log(clip)
+precondition(shelf.recent.count==1)
+let data = try JSONEncoder().encode(shelf)
+let copy = try JSONDecoder().decode(Shelf.self,from:data)
+precondition(copy.saved == [clip] && copy.lists["Lofi"] == [clip])
+shelf.toggle(clip)
+precondition(shelf.saved.isEmpty)
+for i in 0...66 { shelf.log(Video(id:String(i),title:"test")) }
+precondition(shelf.recent.count==60)
+print("Library checks passed")

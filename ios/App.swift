@@ -1,0 +1,210 @@
+import SwiftUI
+import WebKit
+
+@main
+struct NoAdsApp: App {
+    var body: some Scene { WindowGroup { Home().preferredColorScheme(.dark) } }
+}
+enum Skin: String, CaseIterable {
+    case aurora = "Cực quang", ocean = "Đại dương", rose = "Anh đào", sunset = "Hoàng hôn", jade = "Ngọc bích", carbon = "Than chì"
+    var colors: [Color] {
+        switch self {
+        case .aurora: return [.purple,.blue,.cyan]
+        case .ocean: return [.blue,.teal,.cyan]
+        case .rose: return [.purple,.pink,.red]
+        case .sunset: return [.red,.orange,.yellow]
+        case .jade: return [.teal,.green,.mint]
+        case .carbon: return [.black,.gray,.white]
+        }
+    }
+}
+struct Glass: ViewModifier {
+    @AppStorage("reduced") var reduced = false
+    func body(content: Content) -> some View {
+        content.padding(14).background(reduced ? AnyShapeStyle(Color(white:0.12)) : AnyShapeStyle(Material.ultraThinMaterial), in: RoundedRectangle(cornerRadius:23))
+            .overlay(RoundedRectangle(cornerRadius:23).stroke(LinearGradient(colors:[.white.opacity(0.7),.clear,.white.opacity(0.28)],startPoint:.topLeading,endPoint:.bottomTrailing)))
+    }
+}
+struct Home: View {
+    @StateObject private var model = Studio()
+    @AppStorage("skin") private var skin = Skin.aurora
+    @AppStorage("private") private var hidden = false
+    @AppStorage("reduced") private var reduced = false
+    @AppStorage("sponsor") private var sponsor = false
+    @AppStorage("autoplay") private var autoplay = false
+    @State private var tab = 0
+    @State private var query = ""
+    @State private var playlist = ""
+    @State private var creating = false
+    @State private var clearing = false
+    @State private var section = "Đã lưu"
+    @FocusState private var focus: Bool
+    private let tabs = ["Khám phá","Thư viện","Cài đặt"]
+    private var accent: Color { skin.colors[2] }
+    var body: some View {
+        ZStack {
+            LinearGradient(colors:[skin.colors[0].opacity(0.6),.black,skin.colors[1].opacity(0.6)], startPoint:.topTrailing,endPoint:.bottomLeading).ignoresSafeArea()
+            GeometryReader { geo in
+                VStack(spacing:10) {
+                    if model.active == nil || model.mini {
+                        HStack {
+                            Image(systemName:"play.circle.fill").foregroundStyle(accent)
+                            Text("NoAdsNoWorries").font(.title3.bold())
+                            Spacer()
+                            if hidden { Image(systemName:"eye.slash") }
+                        }
+                        if tab == 0 { explore }
+                        else if tab == 1 { library }
+                        else { settings }
+                    }
+                    if let item = model.active {
+                        HStack {
+                            Button { model.mini.toggle() } label: { Image(systemName:model.mini ? "chevron.up":"chevron.down").padding(8) }.accessibilityLabel(model.mini ? "Mở rộng":"Thu nhỏ")
+                            Text(item.title).font(.subheadline.bold()).lineLimit(1)
+                            Spacer()
+                            Button { model.shelf.toggle(item) } label: {
+                                Image(systemName:model.shelf.saved.contains(where:{$0.id==item.id}) ? "bookmark.fill":"bookmark")
+                            }.accessibilityLabel("Lưu video")
+                            Button { model.close() } label: { Image(systemName:"xmark").padding(8) }.accessibilityLabel("Đóng video")
+                        }
+                        WebSurface(view:model.player)
+                            .frame(height:model.mini ? min(geo.size.height*0.26,185) : nil)
+                            .clipShape(RoundedRectangle(cornerRadius:18))
+                        if !model.mini { controls(item) }
+                    }
+                    if model.active == nil || model.mini {
+                        HStack {
+                            ForEach(tabs.indices,id:\.self) { i in
+                                Button { focus=false; tab=i } label: {
+                                    Label(tabs[i],systemImage:["magnifyingglass","books.vertical","slider.horizontal.3"][i])
+                                        .font(.caption.bold()).lineLimit(1).minimumScaleFactor(0.75)
+                                        .padding(.vertical,9).frame(maxWidth:.infinity)
+                                        .background(i == tab ? accent.opacity(0.22) : .clear,in:Capsule())
+                                }.foregroundStyle(i == tab ? accent : .white)
+                            }
+                        }.modifier(Glass())
+                    }
+                }.frame(maxHeight:.infinity,alignment:.top)
+            }.padding(.horizontal,14).padding(.vertical,6)
+        }.tint(accent)
+        .task { while !Task.isCancelled { await model.tick(); try? await Task.sleep(nanoseconds:750_000_000) } }
+        .alert("Danh sách mới",isPresented:$creating) {
+            TextField("Tên danh sách",text:$playlist)
+            Button("Tạo") {
+                let name=String(playlist.trimmingCharacters(in:.whitespacesAndNewlines).prefix(48))
+                if !name.isEmpty && !["Đã lưu","Lịch sử"].contains(name) && model.shelf.lists[name] == nil { model.shelf.lists[name]=model.active.map{[$0]} ?? [];section=name }
+                playlist=""
+            }
+            Button("Hủy",role:.cancel){}
+        }
+        .alert("Thông báo", isPresented:Binding(get:{!model.message.isEmpty},set:{if !$0 {model.message=""}})) { Button("Đóng"){} } message: { Text(model.message) }
+    }
+    private var explore: some View {
+        VStack {
+            HStack {
+                TextField("Tìm video hoặc dán link",text:$query).focused($focus).submitLabel(.search).onSubmit{model.submit(query)}
+                Button { focus=false;model.submit(query) } label: { Image(systemName:"arrow.right.circle.fill").font(.title2) }.accessibilityLabel("Tìm kiếm")
+                if model.searching { Button("Xong"){ model.searching=false;query="" } }
+            }.modifier(Glass())
+            if model.searching { WebSurface(view:model.search).clipShape(RoundedRectangle(cornerRadius:20)) }
+            else {
+                ScrollView {
+                    VStack(alignment:.leading,spacing:14){
+                        Text("Khám phá").font(.title.bold())
+                        LazyVGrid(columns:[GridItem(.flexible()),GridItem(.flexible())],spacing:12){
+                            ForEach(["Lofi thư giãn","Acoustic","Du lịch","Thiên nhiên","Vũ trụ","Podcast"],id:\.self){ text in
+                                Button { query=text;model.submit(text) } label: {
+                                    Text(text).bold().frame(maxWidth:.infinity,minHeight:72).background(LinearGradient(colors:skin.colors.map{$0.opacity(0.42)},startPoint:.topLeading,endPoint:.bottomTrailing),in:RoundedRectangle(cornerRadius:22))
+                                }.foregroundStyle(.white)
+                            }
+                        }
+                        if !hidden && !model.shelf.recent.isEmpty {
+                            Text("Xem tiếp").font(.headline)
+                            rows(Array(model.shelf.recent.prefix(5)))
+                        }
+                    }
+                }
+            }
+        }
+    }
+    private func rows(_ videos:[Video]) -> some View {
+        ForEach(videos){ item in
+            Button { model.open(item,from:videos) } label: {
+                HStack { Image(systemName:"play.fill");Text(item.title).lineLimit(2);Spacer() }.frame(maxWidth:.infinity,alignment:.leading).modifier(Glass())
+            }.foregroundStyle(.white)
+        }
+    }
+    private var library: some View {
+        ScrollView {
+            VStack(alignment:.leading,spacing:12){
+                HStack {
+                    Menu(section) {
+                        ForEach(["Đã lưu","Lịch sử"]+model.shelf.lists.keys.sorted(),id:\.self){name in Button(name){section=name}}
+                    }
+                    Spacer()
+                    Button("Tạo danh sách"){creating=true}
+                }.modifier(Glass())
+                let items = section == "Đã lưu" ? model.shelf.saved : section == "Lịch sử" ? model.shelf.recent : model.shelf.lists[section] ?? []
+                if items.isEmpty { Text("Chưa có video").padding() }
+                rows(items)
+                if section == "Lịch sử" { Button("Xóa lịch sử",role:.destructive){clearing=true} }
+                else if model.shelf.lists[section] != nil { Button("Xóa danh sách",role:.destructive){clearing=true} }
+            }
+        }.confirmationDialog("Xác nhận xóa?",isPresented:$clearing) {
+            Button("Xóa",role:.destructive){
+                if section=="Lịch sử" { model.shelf.recent=[];model.shelf.positions=[:] }
+                else { model.shelf.lists[section]=nil; section="Đã lưu" }
+            }
+        }
+    }
+    private func controls(_ item:Video) -> some View {
+        ScrollView(.horizontal,showsIndicators:false){
+            HStack(spacing:18){
+                Button("−10s"){ model.command("v.currentTime=Math.max(0,v.currentTime-10)") }
+                Button("＋10s"){ model.command("v.currentTime+=10") }
+                Menu(String(format:"%g×",model.speed)){
+                    ForEach([0.25,0.5,0.75,1,1.25,1.5,1.75,2,2.5,3],id:\.self){ r in
+                        Button(String(format:"%g×",r)){ model.speed=r;model.command("v.playbackRate=\(r)") }
+                    }
+                }
+                if model.queue.count>1 { Button("Trước"){model.step(-1)};Button("Tiếp"){model.step(1)} }
+                Menu("Danh sách"){
+                    Button("Tạo mới và thêm"){creating=true}
+                    ForEach(model.shelf.lists.keys.sorted(),id:\.self){name in
+                        Button((model.shelf.lists[name]?.contains(where:{$0.id==item.id}) == true ? "Bỏ khỏi " : "Thêm vào ")+name){model.shelf.toggle(item,inList:name)}
+                    }
+                }
+                Menu(model.deadline == nil ? "Hẹn giờ":"Đã hẹn"){
+                    ForEach([15,30,45,60],id:\.self){n in Button("\(n) phút"){model.deadline=Date().addingTimeInterval(Double(n*60))}}
+                    Button("Tắt"){model.deadline=nil}
+                }
+                Link("Mở ngoài",destination:item.url)
+            }.padding(10)
+        }.fixedSize(horizontal:false,vertical:true)
+    }
+    private var settings: some View {
+        ScrollView {
+            VStack(alignment:.leading,spacing:16){
+                Text("Liquid Glass").font(.title2.bold())
+                LazyVGrid(columns:[GridItem(.flexible()),GridItem(.flexible())]){
+                    ForEach(Skin.allCases,id:\.self){ s in
+                        Button{skin=s}label:{
+                            HStack{Text(s.rawValue);if skin==s{Image(systemName:"checkmark.circle.fill")}}
+                                .font(.subheadline.bold()).frame(maxWidth:.infinity,minHeight:66)
+                                .background(LinearGradient(colors:s.colors.map{$0.opacity(0.6)},startPoint:.topLeading,endPoint:.bottomTrailing),in:RoundedRectangle(cornerRadius:19))
+                        }.foregroundStyle(.white)
+                    }
+                }
+                VStack(spacing:15){
+                    Toggle("Giảm độ trong suốt",isOn:$reduced)
+                    Toggle("Không lưu lịch sử trong app",isOn:$hidden)
+                    Toggle("Tự phát trong danh sách",isOn:$autoplay)
+                    Toggle("SponsorBlock",isOn:$sponsor).onChange(of:sponsor){ _ in model.loadSponsors() }
+                    Text("SponsorBlock gửi mã video tới sponsor.ajay.app để tua qua phần tài trợ được đánh dấu. Trình phát web YouTube có thể hiển thị quảng cáo.").font(.footnote)
+                }.modifier(Glass())
+                Link("Kiểm tra bản mới",destination:URL(string:"https://github.com/minhquan130599/NoAdsNoWorries/releases")!)
+                Text("NoAdsNoWorries 1.0.0").font(.caption)
+            }
+        }
+    }
+}
