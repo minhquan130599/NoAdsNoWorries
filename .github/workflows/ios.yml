@@ -3,6 +3,9 @@ on:
   push:
     branches: ['preview/v1.0.0']
     paths: ['ios/**', '.github/workflows/ios.yml']
+concurrency:
+  group: ios-validation-${{ github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
@@ -19,7 +22,7 @@ jobs:
           swiftc ios/Library.swift ios/Tests/main.swift -o "$RUNNER_TEMP/check"
           "$RUNNER_TEMP/check"
   ios:
-    runs-on: macos-latest
+    runs-on: macos-26
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
