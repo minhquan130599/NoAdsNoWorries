@@ -33,6 +33,8 @@ fun Watch(
     val activity = ctx as MainActivity
     val prefs = remember { ctx.getSharedPreferences("local", android.content.Context.MODE_PRIVATE) }
     var background by remember { mutableStateOf(prefs.getBoolean("background", true)) }
+    var locked by remember { mutableStateOf(false) }
+    val originalBrightness = remember { activity.window.attributes.screenBrightness }
     val player = service.player
     var playing by remember { mutableStateOf(player.isPlaying) }
     DisposableEffect(player) {
@@ -43,7 +45,12 @@ fun Watch(
                 }
             }
         player.addListener(listener)
-        onDispose { player.removeListener(listener) }
+        onDispose {
+            player.removeListener(listener)
+            player.setPlaybackSpeed(service.speed)
+            activity.window.attributes =
+                activity.window.attributes.apply { screenBrightness = originalBrightness }
+        }
     }
 
     val pending = service.pending
@@ -68,28 +75,60 @@ fun Watch(
                     maxLines = 1,
                     overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                 )
-                if (activity.canFloat && playback != null && failure.isEmpty())
+                if (
+                    !service.soundOnly && activity.canFloat && playback != null && failure.isEmpty()
+                )
                     Orb(Glyph.Mini, "Cửa sổ nổi", { activity.floatPlayer() })
                 if (failure.isEmpty()) Orb(Glyph.Full, "Toàn màn hình", { resize(true) })
             }
-        AndroidView(
-            factory = {
-                PlayerView(it).also { view ->
-                    view.player = player
-                    view.setFullscreenButtonClickListener { resize(it) }
-                    view.setShowBuffering(PlayerView.SHOW_BUFFERING_WHEN_PLAYING)
+        Box(if (wide) Modifier.fillMaxSize() else Modifier.fillMaxWidth().aspectRatio(16f / 9)) {
+            if (service.soundOnly) Album(playback?.clip, playing)
+            AndroidView(
+                factory = {
+                    PlayerView(it).also { view ->
+                        view.player = player
+                        view.gestures(activity, service, back)
+                        view.setFullscreenButtonClickListener { resize(it) }
+                        view.setShowBuffering(PlayerView.SHOW_BUFFERING_WHEN_PLAYING)
+                    }
+                },
+                update = { view ->
+                    view.setFullscreenButtonState(fullscreen)
+                    view.setShutterBackgroundColor(
+                        if (service.soundOnly) android.graphics.Color.TRANSPARENT
+                        else android.graphics.Color.BLACK
+                    )
+                    view.videoSurfaceView?.visibility =
+                        if (service.soundOnly) android.view.View.INVISIBLE
+                        else android.view.View.VISIBLE
+                    view.useController = !activity.mini && !locked
+                    view.keepScreenOn = playing && !activity.mini
+                },
+                onReset = null,
+                onRelease = { it.player = null },
+                modifier = Modifier.matchParentSize(),
+            )
+            if (locked)
+                Box(
+                    Modifier.matchParentSize().clickable(
+                        interactionSource =
+                            remember {
+                                androidx.compose.foundation.interaction.MutableInteractionSource()
+                            },
+                        indication = null,
+                    ) {}
+                )
+            if (!activity.mini && (fullscreen || locked))
+                Box(Modifier.align(androidx.compose.ui.Alignment.TopStart).padding(12.dp)) {
+                    Orb(
+                        Glyph.Shield,
+                        if (locked) "Mở khóa" else "Khóa cảm ứng",
+                        { locked = !locked },
+                        locked,
+                    )
                 }
-            },
-            update = { view ->
-                view.setFullscreenButtonState(fullscreen)
-                view.useController = !activity.mini
-                view.keepScreenOn = playing && !activity.mini
-            },
-            onReset = null,
-            onRelease = { it.player = null },
-            modifier =
-                if (wide) Modifier.fillMaxSize() else Modifier.fillMaxWidth().aspectRatio(16f / 9),
-        )
+        }
+
         if (!wide)
             Column(
                 Modifier.verticalScroll(rememberScrollState())
@@ -126,6 +165,7 @@ fun Watch(
                             saved,
                         )
                     }
+                    Options(service, item.clip)
                     if (status.isNotBlank()) Text(status, color = mint, fontSize = 13.sp)
                     Column(Modifier.fillMaxWidth().glass()) {
                         if (item.choices.isNotEmpty()) {
@@ -140,6 +180,10 @@ fun Watch(
                                     Modifier.horizontalScroll(rememberScrollState()),
                                     horizontalArrangement = Arrangement.spacedBy(9.dp),
                                 ) {
+                                    if (item.choices.none { it.hls })
+                                        TextButton(onClick = { service.autoQuality() }) {
+                                            Text("Theo mạng")
+                                        }
                                     item.choices.forEachIndexed { i, source ->
                                         if (
                                             item.choices.indexOfFirst {

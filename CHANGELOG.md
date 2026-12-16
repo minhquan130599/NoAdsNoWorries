@@ -1,5 +1,12 @@
 # NoAdsNoWorries
 
+## 1.0.0 • Bản thử nghiệm
+
+- Thêm dự án iOS 16+ bằng SwiftUI và WebKit, thư viện riêng, nhạc theo danh sách, hẹn giờ khi app hoạt động và SponsorBlock tùy chọn.
+- Android có cử chỉ phát video, tốc độ, chọn chất lượng theo mạng, âm thanh với đĩa xoay, hàng đợi, hẹn giờ giảm âm, lịch sử và chế độ riêng tư.
+- Thêm màu theo ảnh bìa ở thanh phát nhỏ, tổng thời gian tua phần tài trợ và kiểm tra bản mới từ GitHub.
+- Thêm kiểm thử Android, kiểm tra liên kết và thư viện Swift, build thiết bị và Simulator trên nhánh thử nghiệm.
+
 ## 0.3.5
 
 - Chỉ hiển thị tên ứng dụng và phiên bản ở cuối màn hình Cài đặt. Thông tin giấy phép và thư viện vẫn có trong mã nguồn.

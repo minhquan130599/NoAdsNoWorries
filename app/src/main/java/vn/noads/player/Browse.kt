@@ -98,7 +98,7 @@ private val queries =
     listOf("Nhạc acoustic Việt", "Du lịch Việt Nam", "Khám phá vũ trụ", "Âm thanh thiên nhiên")
 
 @Composable
-fun Discovery(submit: (String) -> Unit) {
+fun Discovery(submit: (String) -> Unit, last: Clip?, open: (String) -> Unit) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         Box(
             Modifier.fillMaxWidth().clip(RoundedCornerShape(30.dp)).clickable(
@@ -145,6 +145,24 @@ fun Discovery(submit: (String) -> Unit) {
             }
         }
         Spacer(Modifier.height(25.dp))
+        if (last != null) {
+            Row(
+                Modifier.fillMaxWidth().glass(20, action = { open(last.id) }).padding(14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Mark(Glyph.Music, 22, mint)
+                Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
+                    Text("Xem tiếp", color = mint, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                    Text(last.title, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+                Mark(Glyph.Arrow)
+            }
+            if (last.channel.isNotBlank())
+                TextButton(onClick = { submit(last.channel) }) {
+                    Text("Thêm từ " + last.channel, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+            Spacer(Modifier.height(12.dp))
+        }
         SectionTitle("Theo chủ đề")
         Spacer(Modifier.height(14.dp))
         repeat(2) { row ->
@@ -285,6 +303,7 @@ fun SettingLine(
 
 @Composable
 fun SettingsPane(
+    service: PlaybackService,
     sponsor: Boolean,
     sponsorChange: (Boolean) -> Unit,
     reduceChange: (Boolean) -> Unit,
@@ -297,6 +316,7 @@ fun SettingsPane(
     ) {
         SectionTitle("Cài đặt")
         ThemePicker(themeChange)
+        Preferences(service)
         Column(
             Modifier.fillMaxWidth()
                 .glass(

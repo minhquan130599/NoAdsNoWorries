@@ -31,7 +31,7 @@ class PlaybackService : MediaSessionService() {
         private set
 
     private lateinit var session: MediaSession
-    var activeId: String? = null
+    var activeId by mutableStateOf<String?>(null)
         private set
 
     var playback by mutableStateOf<Playback?>(null)
@@ -41,7 +41,95 @@ class PlaybackService : MediaSessionService() {
     var failure by mutableStateOf("")
     var status by mutableStateOf("")
     var index by mutableIntStateOf(0)
+    val library by lazy { Library(prefs) }
+    var queue by mutableStateOf(emptyList<Clip>())
+    var autoplay by mutableStateOf(false)
+    var soundOnly by mutableStateOf(false)
+    var speed by mutableFloatStateOf(1f)
+    var skipped by mutableLongStateOf(0)
+    var timer by mutableIntStateOf(0)
+    private var timerJob: Job? = null
+    private var retry403 = false
+    private var logged = false
+    private var suppressHistory = false
     var saved = false
+
+    fun clearHistory() {
+        library.clear()
+        suppressHistory = true
+    }
+
+    fun advance(step: Int = 1) {
+        val next = Plan.adjacent(queue, activeId, step) ?: return
+        open(
+            next,
+            readClips(prefs).any { it.id == next },
+            prefs.getBoolean("sponsor", false),
+            backgroundStart = true,
+        )
+    }
+
+    private var preFade: Float? = null
+
+    fun sleep(minutes: Int) {
+        timerJob?.cancel()
+        preFade?.let { player.volume = it }
+        preFade = null
+        timer = minutes * 60
+        if (minutes <= 0) return
+        val deadline = android.os.SystemClock.elapsedRealtime() + minutes * 60000L
+        timerJob =
+            jobs.launch {
+                while (isActive) {
+                    val left = deadline - android.os.SystemClock.elapsedRealtime()
+                    if (left <= 0) break
+                    timer = ((left + 999) / 1000).toInt()
+                    if (left <= 30000) {
+                        if (preFade == null) preFade = player.volume
+                        player.volume = (preFade ?: 1f) * Plan.fade(left)
+                    }
+                    delay(500)
+                }
+                timer = 0
+                player.pause()
+                preFade?.let { player.volume = it }
+                preFade = null
+            }
+    }
+
+    fun audioOnly(on: Boolean) {
+        soundOnly = on
+        player.trackSelectionParameters =
+            player.trackSelectionParameters
+                .buildUpon()
+                .setTrackTypeDisabled(C.TRACK_TYPE_VIDEO, on)
+                .build()
+    }
+
+    fun rate(value: Float) {
+        speed = value.coerceIn(.25f, 3f)
+        player.setPlaybackSpeed(speed)
+    }
+
+    fun autoQuality() {
+        prefs.edit().putInt("quality", 0).apply()
+        playback?.let { select(preferred(it.choices), false) }
+    }
+
+    private fun preferred(items: List<Source>) =
+        Plan.quality(
+            items,
+            prefs.getInt("quality", 0),
+            getSystemService(android.net.ConnectivityManager::class.java)?.isActiveNetworkMetered ==
+                true,
+        )
+
+    fun sponsorsChanged(on: Boolean) {
+        skipping?.cancel()
+        status = ""
+        if (on && playback != null) activeId?.let { skipSponsors(it) }
+    }
+
     var visible = false
     private var position = 0L
     private val tried = mutableSetOf<Int>()
@@ -58,6 +146,8 @@ class PlaybackService : MediaSessionService() {
 
     override fun onCreate() {
         super.onCreate()
+        autoplay = prefs.getBoolean("autoplay", false)
+        skipped = prefs.getLong("skipped", 0L)
         player =
             ExoPlayer.Builder(this).build().apply {
                 setAudioAttributes(AudioAttributes.DEFAULT, true)
@@ -81,6 +171,24 @@ class PlaybackService : MediaSessionService() {
                                         >()
                                         .firstOrNull()
                                         ?.responseCode
+                                if (http == 403 && !retry403) {
+                                    val key = activeId ?: return
+                                    val resume = player.playWhenReady
+                                    val offset = player.currentPosition
+                                    jobs.launch {
+                                        yield()
+                                        if (activeId == key)
+                                            open(
+                                                key,
+                                                saved,
+                                                prefs.getBoolean("sponsor", false),
+                                                true,
+                                                resume,
+                                                offset,
+                                            )
+                                    }
+                                    return
+                                }
                                 failure =
                                     when {
                                         http != null ->
@@ -95,6 +203,22 @@ class PlaybackService : MediaSessionService() {
 
                         override fun onIsPlayingChanged(isPlaying: Boolean) {
                             if (!isPlaying) savePosition()
+                            else if (!logged) {
+                                logged = true
+                                if (!suppressHistory) playback?.clip?.let { library.log(it) }
+                            }
+                        }
+
+                        override fun onPlaybackStateChanged(state: Int) {
+                            if (state == Player.STATE_ENDED) {
+                                savePosition()
+                                if (autoplay && (timer == 0 || timer > 1))
+                                    jobs.launch {
+                                        yield()
+                                        if (player.playbackState == Player.STATE_ENDED && autoplay)
+                                            advance()
+                                    }
+                            }
                         }
                     }
                 )
@@ -123,7 +247,13 @@ class PlaybackService : MediaSessionService() {
 
     fun savePosition() {
         val id = activeId ?: return
-        if (saved && !player.isCurrentMediaItemLive && player.duration > 0) {
+        if (
+            !library.privateMode &&
+                !suppressHistory &&
+                (saved || library.history.any { it.id == id }) &&
+                !player.isCurrentMediaItemLive &&
+                player.duration > 0
+        ) {
             prefs
                 .edit()
                 .putLong(
@@ -134,15 +264,25 @@ class PlaybackService : MediaSessionService() {
         }
     }
 
-    fun open(id: String, save: Boolean, sponsors: Boolean, retry: Boolean = false) {
+    fun open(
+        id: String,
+        save: Boolean,
+        sponsors: Boolean,
+        retry: Boolean = false,
+        backgroundStart: Boolean = false,
+        refreshOffset: Long? = null,
+    ) {
         if (activeId == id && !retry) {
             saved = save
             return
         }
         reset()
         activeId = id
+        retry403 = refreshOffset != null
+        logged = false
+        suppressHistory = library.privateMode
         saved = save
-        position = if (saved) prefs.getLong("pos." + id, 0L) else 0L
+        position = refreshOffset ?: if (!library.privateMode) prefs.getLong("pos." + id, 0L) else 0L
         pending = true
         loading =
             jobs.launch {
@@ -151,8 +291,15 @@ class PlaybackService : MediaSessionService() {
                     playback = result
                     if (result.choices.isEmpty()) failure = "Video này chưa có luồng tương thích."
                     else {
-                        start(result.choices.first(), visible)
-                        if (sponsors) skipSponsors(id)
+                        index = preferred(result.choices)
+                        start(
+                            result.choices[index],
+                            if (refreshOffset != null)
+                                backgroundStart && (visible || prefs.getBoolean("background", true))
+                            else
+                                visible || (backgroundStart && prefs.getBoolean("background", true)),
+                        )
+                        if (prefs.getBoolean("sponsor", sponsors)) skipSponsors(id)
                     }
                 } catch (e: CancellationException) {
                     throw e
@@ -164,8 +311,9 @@ class PlaybackService : MediaSessionService() {
             }
     }
 
-    fun select(i: Int) {
+    fun select(i: Int, rememberChoice: Boolean = true) {
         val source = playback?.choices?.getOrNull(i) ?: return
+        if (rememberChoice) prefs.edit().putInt("quality", source.height).apply()
         val resume = player.playWhenReady || failure.isNotBlank()
         position = player.currentPosition.coerceAtLeast(0)
         tried.clear()
@@ -222,7 +370,11 @@ class PlaybackService : MediaSessionService() {
                             !player.isCurrentMediaItemLive
                     )
                         Rules.skip(player.currentPosition, ranges)?.let {
-                            if (it <= player.duration) player.seekTo(it)
+                            if (it <= player.duration) {
+                                skipped += (it - player.currentPosition).coerceAtLeast(0)
+                                prefs.edit().putLong("skipped", skipped).apply()
+                                player.seekTo(it)
+                            }
                         }
                 }
             }
@@ -243,6 +395,10 @@ class PlaybackService : MediaSessionService() {
     }
 
     fun closeVideo() {
+        sleep(0)
+        queue = emptyList()
+        audioOnly(false)
+        rate(1f)
         reset()
         stopSelf()
     }

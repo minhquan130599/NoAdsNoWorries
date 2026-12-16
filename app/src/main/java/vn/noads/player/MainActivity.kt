@@ -202,17 +202,6 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-private fun readClips(prefs: SharedPreferences): List<Clip> =
-    runCatching {
-            val list = JSONArray(prefs.getString("saved", "[]"))
-            List(list.length()) { i ->
-                list.getJSONArray(i).let {
-                    Clip(it.getString(0), it.getString(1), it.getString(2), it.getString(3))
-                }
-            }
-        }
-        .getOrDefault(emptyList())
-
 @Composable
 fun Home(
     service: PlaybackService,
@@ -225,7 +214,15 @@ fun Home(
     val prefs = remember { ctx.getSharedPreferences("local", Context.MODE_PRIVATE) }
     var saved by remember { mutableStateOf(readClips(prefs)) }
     var sponsor by remember { mutableStateOf(prefs.getBoolean("sponsor", false)) }
-    var video by rememberSaveable { mutableStateOf<String?>(service.activeId) }
+    val video = service.activeId
+    val library = service.library
+    var shelf by rememberSaveable { mutableStateOf("saved") }
+    val collection =
+        when (shelf) {
+            "history" -> library.history
+            "saved" -> saved
+            else -> library.lists[shelf.removePrefix("list:")].orEmpty()
+        }
     val activity = ctx as MainActivity
     var mode by rememberSaveable { mutableStateOf(VideoMode.AUTO) }
     val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
@@ -245,7 +242,11 @@ fun Home(
     val keyboard = LocalSoftwareKeyboardController.current
     fun showVideo(id: String) {
         keyboard?.hide()
-        video = id
+        if (id != service.activeId) {
+            service.queue =
+                (if (tab == 1) collection else list).takeIf { q -> q.any { it.id == id } }.orEmpty()
+            service.open(id, saved.any { it.id == id }, sponsor)
+        }
         mode = VideoMode.AUTO
     }
     fun collapse() {
@@ -253,11 +254,12 @@ fun Home(
     }
     fun close() {
         mode = VideoMode.AUTO
-        video = null
+
         service.closeVideo()
     }
     fun toggle(c: Clip) {
-        if (saved.any { it.id == c.id }) prefs.edit().remove("pos." + c.id).apply()
+        if (saved.any { it.id == c.id } && library.history.none { it.id == c.id })
+            prefs.edit().remove("pos." + c.id).apply()
         saved =
             if (saved.any { it.id == c.id }) saved.filterNot { it.id == c.id }
             else listOf(c) + saved
@@ -328,7 +330,7 @@ fun Home(
         }
     }
     val isSaved = saved.any { it.id == id }
-    LaunchedEffect(id, isSaved) { if (id != null) service.open(id, isSaved, sponsor) }
+    LaunchedEffect(id, isSaved) { service.saved = isSaved }
     if (id != null && (expanded || activity.mini)) {
         key(id) {
             Watch(
@@ -415,51 +417,48 @@ fun Home(
                                 if (term.isNotEmpty())
                                     TextButton(onClick = { retry++ }) { Text("Thử lại") }
                             }
-                        term.isBlank() -> Discovery(::submit)
+                        term.isBlank() ->
+                            Discovery(
+                                ::submit,
+                                if (library.privateMode) null else library.history.firstOrNull(),
+                                ::showVideo,
+                            )
                         else -> Results(list, saved, resultsState, ::showVideo, ::toggle)
                     }
                 } else if (tab == 1) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        SectionTitle("Đã lưu")
-                        Text(
-                            saved.size.toString(),
-                            color = mint,
-                            modifier =
-                                Modifier.padding(start = 10.dp)
-                                    .glass(16)
-                                    .padding(horizontal = 12.dp, vertical = 3.dp),
-                        )
-                    }
-                    Spacer(Modifier.height(17.dp))
-                    if (saved.isEmpty())
+                    ShelfHeader(service, shelf, { shelf = it }, collection.size)
+                    if (collection.isEmpty())
                         Column(
                             Modifier.fillMaxWidth()
                                 .verticalScroll(rememberScrollState())
-                                .glass(tint = Color(0x93121939), refract = true)
-                                .padding(25.dp),
+                                .glass()
+                                .padding(20.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
-                            Mark(Glyph.Save, 30, mint)
-                            Spacer(Modifier.height(16.dp))
+                            Text("Chưa có video", fontWeight = FontWeight.Bold)
                             Text(
-                                "Chưa có video đã lưu",
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 18.sp,
-                            )
-                            Text(
-                                "Nhấn biểu tượng dấu trang bên cạnh video để xem lại ở đây.",
-                                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                                modifier = Modifier.padding(vertical = 12.dp),
+                                "Dùng nút lưu hoặc thêm vào danh sách khi đang xem.",
                                 color = muted,
                             )
                             Button(onClick = { choose(0) }) { Text("Tìm video") }
                         }
-                    else Results(saved, saved, resultsState, ::showVideo, ::toggle)
+                    else
+                        key(shelf) {
+                            Results(
+                                collection,
+                                saved,
+                                rememberLazyListState(),
+                                ::showVideo,
+                                ::toggle,
+                            )
+                        }
                 } else
                     SettingsPane(
+                        service,
                         sponsor,
                         {
                             sponsor = it
+                            service.sponsorsChanged(it)
                             prefs.edit().putBoolean("sponsor", it).apply()
                         },
                         reduceChange,

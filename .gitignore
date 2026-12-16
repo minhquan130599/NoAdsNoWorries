@@ -6,3 +6,8 @@ build/
 *.jks
 *.keystore
 *.apk
+
+xcuserdata/
+DerivedData/
+*.xcuserstate
+*.ipa

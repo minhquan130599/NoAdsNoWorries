@@ -166,7 +166,7 @@ fun Orb(g: Glyph, label: String, click: () -> Unit, active: Boolean = false) {
 @Composable
 fun Dock(tab: Int, choose: (Int) -> Unit) {
     val theme = LocalGlassTheme.current
-    val labels = listOf("Khám phá", "Đã lưu", "Cài đặt")
+    val labels = listOf("Khám phá", "Thư viện", "Cài đặt")
     val symbols = listOf(Glyph.Search, Glyph.Save, Glyph.Sliders)
     val slide by
         animateFloatAsState(

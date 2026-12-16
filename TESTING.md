@@ -1,4 +1,4 @@
-# Kiểm thử NoAdsNoWorries 0.3.5
+# Kiểm thử NoAdsNoWorries 1.0.0
 
 ## Tự động
 
@@ -32,3 +32,11 @@ Dùng một video công khai không yêu cầu đăng nhập. Lặp lại với 
 | Lưu video, xem một đoạn rồi quay lại và mở lại | Tiếp tục từ vị trí đã lưu nếu chưa gần cuối |
 | Bật SponsorBlock với video đã đánh dấu | Tự tua qua đoạn tài trợ. Nếu API lỗi, phát vẫn tiếp tục |
 | Tắt mạng, mở video, bật lại mạng rồi thử lại | Hiện lỗi, có thể thử lại hoặc mở bên ngoài |
+
+## Kiểm tra bổ sung cho 1.0.0
+
+- Trên Android và iOS, mở video công khai bằng từ khóa và URL, thu gọn, chọn video khác, lưu, thêm hai video vào playlist, thử bài kế, khởi động lại rồi kiểm tra dữ liệu.
+- Thử bật riêng tư và mở video mới. Xác nhận video không có trong lịch sử. Xóa lịch sử và kiểm tra mục đã lưu cùng playlist vẫn còn.
+- Trên Android, kiểm tra tua khi đang dừng, cử chỉ ở mỗi bên, giữ để phát 2× rồi thả, khóa toàn màn hình, hẹn giờ khi đang nghe và vuốt trên thanh phát nhỏ. Thử mất mạng khi tự chuyển bài.
+- Trên iOS, xác minh hình và tiếng trong WebKit, thử đổi chiều, kiểm tra quay lại tìm kiếm, điều khiển web, chuyển bài và hẹn giờ khi đang mở ứng dụng. Thử cả iPad lẫn iPhone. Xác minh trình phát web không yêu cầu đăng nhập với video thử đã chọn.
+- Không coi việc build, khởi động mô phỏng hoặc chạy kiểm thử đơn vị là xác nhận phát trực tuyến hoặc chặn quảng cáo thực tế.

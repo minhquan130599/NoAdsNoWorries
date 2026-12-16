@@ -1,4 +1,6 @@
-# NoAdsNoWorries • Android 0.3.5
+# NoAdsNoWorries 1.0.0 • Android và iOS
+
+**Bản thử nghiệm.** Xem [hướng dẫn dành cho iPhone và iPad](IOS.md) để chạy dự án SwiftUI. Phần dưới đây hướng dẫn dùng Android.
 
 Trình xem video độc lập, giao diện tiếng Việt. Bản thử nghiệm dành cho Android 8.0 trở lên. Ứng dụng không cần đăng nhập, VPN, root, máy chủ riêng hay thay đổi modem. Không sửa ứng dụng YouTube chính thức và không lọc mạng cho ứng dụng khác.
 
@@ -6,10 +8,19 @@ Trình xem video độc lập, giao diện tiếng Việt. Bản thử nghiệm 
 
 1. Mở ứng dụng, nhập từ khóa hoặc dán liên kết video YouTube rồi nhấn nút mũi tên. Nút bảng nhớ tạm ở góc trên bên phải cho phép dán và mở ngay. Cũng có thể chọn **Chia sẻ → NoAdsNoWorries** từ YouTube.
 2. Chạm vào kết quả. Nhấn **Toàn màn hình** để chuyển ngang, hoặc xoay điện thoại khi chế độ tự xoay của hệ thống đang bật. Nhấn Back để thoát toàn màn hình. Chọn độ phân giải nếu có nhiều lựa chọn. Nếu không phát được, chọn **Thử lại** hoặc **Mở bên ngoài**. Khi mở ngoài, ứng dụng đích quyết định việc hiển thị quảng cáo.
-3. Chạm biểu tượng đánh dấu **Lưu video** để giữ liên kết và vị trí xem trên máy. Không tải tệp video. Chạm lại biểu tượng đánh dấu trong mục **Đã lưu** để xóa.
+3. Chạm biểu tượng đánh dấu **Lưu video** để giữ liên kết và vị trí xem trên máy. Không tải tệp video. Chạm lại biểu tượng đánh dấu trong mục **Thư viện → Đã lưu** để xóa.
 4. Bật **Cài đặt → SponsorBlock** nếu muốn tự tua qua phần tài trợ đã được cộng đồng đánh dấu. Tính năng này độc lập với quảng cáo được nền tảng phân phối.
 5. Chọn **Cài đặt → Giảm độ trong suốt** để tăng độ tương phản. Ô tìm kiếm, nút dán và thanh điều hướng lấy mẫu hình nền, làm mờ và mô phỏng khúc xạ ở mép. Bảng trống Đã lưu và bảng Cài đặt khi vừa màn hình cũng dùng hiệu ứng này. Các thẻ còn lại dùng lớp sáng và viền. Không chụp nội dung video.
 6. Trong **Cài đặt → Liquid Glass**, chạm vào một trong sáu hình xem trước để đổi giao diện. Ứng dụng tự lưu trên máy. Chọn **Cực quang** để trở về giao diện ban đầu.
+
+## Điều khiển Android 1.0
+
+- Chạm hai lần vào nửa trái hoặc phải để tua 10 giây. Nhấn giữ để phát 2×, thả để trở về tốc độ cũ. Vuốt dọc bên trái chỉnh độ sáng cửa sổ, bên phải chỉnh âm lượng của ứng dụng. Vuốt nhanh xuống giữa video để quay lại. Nút khiên trên toàn màn hình khóa hoặc mở cảm ứng.
+- Dưới video, chọn **＋ Danh sách** để tạo playlist và thêm hoặc bỏ video. Mở video từ kết quả hay playlist để tạo hàng đợi. Dùng **Trước**, **Tiếp** hoặc chọn bài từ **Hàng đợi**. Bật **Tự phát tiếp** trong Cài đặt nếu muốn tự chuyển bài. Thanh phát nhỏ hỗ trợ vuốt ngang, vuốt lên và kéo thanh tua.
+- **Chỉ nghe** tắt track video khi có thể. Một số nguồn ghép sẵn vẫn truyền dữ liệu hình. **Hẹn giờ** có các mốc 5–90 phút, giảm âm lượng trong 30 giây cuối. Tốc độ tùy chỉnh từ 0,25× đến 3×.
+- Chất lượng thủ công được ghi nhớ. Khi dùng chế độ tự động, ưu tiên HLS nếu có. Với nguồn cố định ứng dụng chọn mức khởi đầu theo trạng thái mạng tính phí. Khi hết nguồn dự phòng và gặp 403, ứng dụng thử lấy lại thông tin một lần.
+- **Thư viện** gồm Đã lưu, Lịch sử và các playlist. Lịch sử giữ tối đa 60 video, mục Xem tiếp gợi ý video gần nhất và cho phép tìm thêm theo tên kênh. Chế độ riêng tư ngừng ghi lịch sử và vị trí mới, không xóa mục đã lưu. SponsorBlock có bộ đếm thời lượng đã tua.
+- **Kiểm tra ngay** đọc danh sách phiên bản từ api.github.com. Nếu bật kiểm tra tự động, ứng dụng kiểm tra khi mở Cài đặt. Chọn **Tải từ GitHub** để tự xác nhận tải và cài trong trình duyệt. Bản thử nghiệm không tự cài APK.
 
 ## Phát nền và cửa sổ nổi
 
@@ -20,7 +31,7 @@ Trình xem video độc lập, giao diện tiếng Việt. Bản thử nghiệm 
 
 ## Quyền riêng tư và phạm vi
 
-Ứng dụng dùng Internet, kiểm tra trạng thái mạng, quyền dịch vụ phát đa phương tiện và giữ CPU hoạt động khi phát. Tên video và kênh có thể hiện trên màn hình khóa. Tìm kiếm, hình thu nhỏ và video được tải trực tiếp từ nhà cung cấp. SponsorBlock mặc định tắt. Khi bật, ứng dụng gửi mã video đến sponsor.ajay.app. Không cần cung cấp mật khẩu, cookie hay chứng chỉ. Dữ liệu lưu cục bộ không đồng bộ với tài khoản Google.
+Ứng dụng dùng Internet, kiểm tra trạng thái mạng, quyền dịch vụ phát đa phương tiện và giữ CPU hoạt động khi phát. Tên video và kênh có thể hiện trên màn hình khóa. Tìm kiếm, hình thu nhỏ và video được tải trực tiếp từ nhà cung cấp. SponsorBlock mặc định tắt. Khi bật, ứng dụng gửi mã video đến sponsor.ajay.app. Không cần cung cấp mật khẩu, cookie hay chứng chỉ. Lịch sử và playlist được lưu trên máy. Dữ liệu lưu cục bộ không đồng bộ với tài khoản Google.
 
 Nguồn phát phụ thuộc vào NewPipeExtractor và dịch vụ bên ngoài. Video yêu cầu đăng nhập, hạn chế khu vực, một số luồng trực tiếp hoặc định dạng đặc biệt có thể không mở được. Bản thử nghiệm chưa có tải ngoại tuyến, lọc DNS hệ thống hay đồng bộ kênh. Không cam kết loại bỏ toàn bộ quảng cáo.
 
