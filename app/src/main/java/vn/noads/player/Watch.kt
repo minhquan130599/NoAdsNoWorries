@@ -47,7 +47,7 @@ fun Watch(id: String, sponsors: Boolean, saved: Boolean, toggle: (Clip) -> Unit,
     fun savePosition() {
         if (keepPosition && !player.isCurrentMediaItemLive && player.duration > 0) {
             val current = player.currentPosition
-            val mark = if (current in 1000L..(player.duration - 5000L)) current else 0L
+            val mark = PlaybackPolicy.bookmark(current, player.duration)
             prefs.edit().putLong("pos." + id, mark).apply()
         }
     }
@@ -59,7 +59,9 @@ fun Watch(id: String, sponsors: Boolean, saved: Boolean, toggle: (Clip) -> Unit,
                 )
         )
     }
+    val tried = remember { mutableSetOf<Int>() }
     fun start(source: Source) {
+        tried.add(index)
         failure = ""
         val media = MediaItem.Builder().setUri(source.url)
         if (source.hls) media.setMimeType(MimeTypes.APPLICATION_M3U8)
@@ -85,9 +87,10 @@ fun Watch(id: String, sponsors: Boolean, saved: Boolean, toggle: (Clip) -> Unit,
             object : Player.Listener {
                 override fun onPlayerError(error: PlaybackException) {
                     val options = playback?.choices.orEmpty()
-                    if (index + 1 < options.size) {
+                    val next = PlaybackPolicy.next(options.size, index, tried)
+                    if (next != null) {
                         position = player.currentPosition.coerceAtLeast(0)
-                        index++
+                        index = next
                         start(options[index])
                     } else
                         failure = "Không phát được luồng này. Hãy thử lại hoặc mở video bên ngoài."
@@ -104,6 +107,7 @@ fun Watch(id: String, sponsors: Boolean, saved: Boolean, toggle: (Clip) -> Unit,
     LaunchedEffect(attempt) {
         failure = ""
         pending = true
+        tried.clear()
         index = 0
         try {
             val result = withContext(Dispatchers.IO) { VideoSource.load(id) }
@@ -176,10 +180,17 @@ fun Watch(id: String, sponsors: Boolean, saved: Boolean, toggle: (Clip) -> Unit,
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         item.choices.forEachIndexed { i, source ->
+                            if (
+                                item.choices.indexOfFirst {
+                                    it.height == source.height && it.hls == source.hls
+                                } != i
+                            )
+                                return@forEachIndexed
                             FilterChip(
-                                selected = i == index,
+                                selected = source.height == item.choices.getOrNull(index)?.height,
                                 onClick = {
                                     position = player.currentPosition.coerceAtLeast(0)
+                                    tried.clear()
                                     index = i
                                     start(source)
                                 },

@@ -237,7 +237,7 @@ fun Home(shared: String?, consume: () -> Unit) {
                     color = muted,
                 )
                 Text(
-                    "NoAdsNoWorries 0.1.0 • GPL-3.0\nNewPipeExtractor · Media3 · Coil · OkHttp",
+                    "NoAdsNoWorries 0.2.0 • GPL-3.0\nNewPipeExtractor · Media3 · Coil · OkHttp",
                     color = muted,
                 )
             }

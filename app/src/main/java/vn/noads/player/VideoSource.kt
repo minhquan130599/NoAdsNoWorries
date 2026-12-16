@@ -95,13 +95,20 @@ object VideoSource {
         info.videoStreams
             .filter { it.direct() }
             .forEach { sources.add(Source(it.content, it.height)) }
-        val audio = info.audioStreams.filter { it.direct() }.maxByOrNull { it.averageBitrate }
+        val audio =
+            info.audioStreams
+                .filter { it.direct() }
+                .maxWithOrNull(
+                    compareBy<AudioStream> { it.format?.suffix == "m4a" }
+                        .thenBy { it.averageBitrate }
+                )
         if (audio != null)
             info.videoOnlyStreams
                 .filter { it.direct() && it.height in 144..1080 }
-                .sortedByDescending { it.height }
+                .sortedByDescending { it.format?.suffix == "mp4" }
+                .distinctBy { it.height }
                 .forEach { sources.add(Source(it.content, it.height, audio.content)) }
-        return Playback(clip, sources.distinctBy { it.height })
+        return Playback(clip, PlaybackPolicy.sources(sources))
     }
 
     // Only requested after explicit opt-in. No history or user identifiers are attached.
