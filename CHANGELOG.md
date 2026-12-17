@@ -4,6 +4,7 @@
 
 - Vuốt xuống từ giữa khung hình để xem video trên nền đen, không đổi trình phát. Vuốt lên để trở về. Android hỗ trợ thêm nút Back.
 - Chạm một lần để hiện tạm điều khiển. Nút Thu nhỏ vẫn mở thanh phát nhỏ. Các cử chỉ hai bên và thanh tua Android không dùng để mở Chỉ xem.
+- Android build 151: giữ Chỉ xem khi xoay màn hình, không coi việc cập nhật biểu tượng toàn màn hình là thao tác bấm. Cài đè được bản thử nghiệm build 150 cùng gói và khóa ký.
 - Sửa lỗi Android: vẽ biểu tượng Phát ở mini player không còn đóng video đang tạm dừng.
 - iOS giữ nguyên WKWebView và thẻ video. Chế độ này phụ thuộc cấu trúc trang, không áp dụng cho toàn màn hình do hệ điều hành quản lý.
 - APK thử nghiệm độc lập dùng đuôi `.glass.v150`. Không thay thế bản 1.4.0 hay chuyển dữ liệu tự động.

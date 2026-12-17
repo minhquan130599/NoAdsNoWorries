@@ -290,7 +290,9 @@ fun Watch(
                         frame.video.apply {
                             this.player = service.player
                             gestures(activity, service)
-                            setFullscreenButtonClickListener { resize(it) }
+                            setFullscreenButtonClickListener { requested ->
+                                if (requested != frame.layoutFullscreen) resize(requested)
+                            }
                             setShowBuffering(PlayerView.SHOW_BUFFERING_WHEN_PLAYING)
                             setControllerVisibilityListener(
                                 PlayerView.ControllerVisibilityListener { visibility ->
@@ -306,7 +308,7 @@ fun Watch(
                     frame.onMode = focusChange
                     frame.focusedVideo = focused
                     val view = frame.video
-                    view.setFullscreenButtonState(fullscreen)
+                    frame.layoutFullscreen = fullscreen
                     view.setShutterBackgroundColor(
                         if (service.soundOnly) android.graphics.Color.TRANSPARENT
                         else android.graphics.Color.BLACK

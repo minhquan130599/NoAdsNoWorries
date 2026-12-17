@@ -85,6 +85,24 @@ class WatchUiTest {
         assertTrue(original.isControllerFullyVisible)
         waitForUi(4000)
         assertFalse(original.isControllerFullyVisible)
+        // A programmatic update to the fullscreen icon must not act as a user click.
+        fun rotate(landscape: Boolean) {
+            val config = android.content.res.Configuration(activity.resources.configuration)
+            config.orientation = if (landscape) android.content.res.Configuration.ORIENTATION_LANDSCAPE
+                                 else android.content.res.Configuration.ORIENTATION_PORTRAIT
+            config.screenWidthDp = if (landscape) 800 else 400
+            config.screenHeightDp = if (landscape) 400 else 800
+            controller.configurationChange(config)
+            waitForUi()
+            assertSame(activity, controller.get())
+            assertSame(frame, find(activity.window.decorView))
+            assertEquals(landscape, frame.layoutFullscreen)
+            assertTrue(frame.focusedVideo)
+            assertSame(player, frame.video.player)
+            assertEquals(23456L, player.currentPosition)
+        }
+        rotate(true)
+        rotate(false)
         touch(-120f)
         assertFalse(frame.focusedVideo)
         assertEquals(height, frame.height)

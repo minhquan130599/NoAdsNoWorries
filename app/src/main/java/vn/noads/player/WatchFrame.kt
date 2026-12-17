@@ -15,6 +15,13 @@ import kotlin.math.hypot
 @androidx.annotation.OptIn(UnstableApi::class)
 internal class WatchFrame(context: Context) : FrameLayout(context) {
     val video = PlayerView(context).also { addView(it, LayoutParams(-1, -1)) }
+    // In Media3 1.6.1 setFullscreenButtonState also invokes the button listener.
+    // Record the layout first, so a rotation cannot masquerade as a user click.
+    var layoutFullscreen = false
+        set(value) {
+            field = value
+            video.setFullscreenButtonState(value)
+        }
     var enabledSwipe = false
     var onDrag: (Float?) -> Unit = {}
     var onMode: (Boolean) -> Unit = {}
