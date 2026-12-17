@@ -1,5 +1,7 @@
 # NoAdsNoWorries • Android 1.5.1 và iOS 1.5.0
 
+**Bản thử hiện tại:** Android 1.5.2 Preview và iOS 1.5.0. Xem [lộ trình và phạm vi](ROADMAP.md), [hướng dẫn cập nhật](UPDATES.md), [sao lưu thư viện](LIBRARY_BACKUP.md) và [DNS Android](ANDROID-DNS.md).
+
 **Bản thử nghiệm.** Xem [hướng dẫn dành cho iPhone và iPad](IOS.md) để chạy dự án SwiftUI. Phần dưới đây hướng dẫn dùng Android.
 
 Trình xem video độc lập, giao diện tiếng Việt. Bản thử nghiệm dành cho Android 8.0 trở lên. Ứng dụng không cần đăng nhập, VPN, root, máy chủ riêng hay thay đổi modem. Không sửa ứng dụng YouTube chính thức và không lọc mạng cho ứng dụng khác.

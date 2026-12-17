@@ -56,6 +56,9 @@ fun readClips(prefs: SharedPreferences, key: String = "saved") =
     runCatching { decodeClips(JSONArray(prefs.getString(key, "[]"))) }.getOrDefault(emptyList())
 
 class Library(private val prefs: SharedPreferences) {
+    var saved by mutableStateOf(readClips(prefs))
+        private set
+
     var history by mutableStateOf(readClips(prefs, "history"))
         private set
 
@@ -76,6 +79,30 @@ class Library(private val prefs: SharedPreferences) {
         private set
 
     private var generation = 0L
+
+    internal fun snapshot() = LibrarySnapshot(saved, lists)
+
+    internal fun importBackup(incoming: LibrarySnapshot) {
+        val merged = snapshot().merge(incoming)
+        prefs.edit()
+            .putString("saved", encodeClips(merged.saved).toString())
+            .putString("playlists", encodeLists(merged.lists).toString())
+            .apply()
+        saved = merged.saved
+        lists = merged.lists
+    }
+
+    internal fun toggleSaved(clip: Clip) {
+        val wasSaved = saved.any { it.id == clip.id }
+        saved = if (wasSaved) saved.filterNot { it.id == clip.id } else listOf(clip) + saved
+        val change = prefs.edit().putString("saved", encodeClips(saved).toString())
+        if (wasSaved && history.none { it.id == clip.id }) change.remove("pos." + clip.id)
+        change.apply()
+    }
+
+    private fun encodeLists(values: Map<String, List<Clip>>) = JSONObject().apply {
+        values.forEach { (name, clips) -> put(name, encodeClips(clips)) }
+    }
 
     fun searchToken() = if (privateMode) null else generation
 
@@ -116,9 +143,7 @@ class Library(private val prefs: SharedPreferences) {
     fun update(name: String, clips: List<Clip>?) {
         if (name.isBlank()) return
         lists = if (clips == null) lists - name else lists + (name to clips.distinctBy { it.id })
-        val root = JSONObject()
-        lists.forEach { (k, v) -> root.put(k, encodeClips(v)) }
-        prefs.edit().putString("playlists", root.toString()).apply()
+        prefs.edit().putString("playlists", encodeLists(lists).toString()).apply()
     }
 }
 

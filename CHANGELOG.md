@@ -1,5 +1,12 @@
 # NoAdsNoWorries
 
+## Android 1.5.2 • Preview (build 153)
+
+- Kênh Preview kiểm tra bản thử nghiệm tương thích trên GitHub Releases. Không đổi kênh ổn định hay bỏ qua kiểm tra SHA-256, mã gói, phiên bản và chữ ký.
+- Thư viện có xuất/nhập bản sao JSON do người dùng chọn. Bản nhập gộp video đã lưu và playlist sau khi xác nhận. Không xuất lịch sử, vị trí phát hay cài đặt.
+- Thêm hướng dẫn bật DNS riêng tư của hệ thống. Không tạo VPN, không tự đổi cấu hình mạng; không chặn quảng cáo nằm trong video YouTube.
+- Giữ nguyên mã gói và khóa ký của 1.5.1 Preview; các bản cũ khác mã gói không tự chuyển dữ liệu. Không thay đổi iOS hay lõi phát Android.
+
 ## Android 1.5.1 • Bản sửa lỗi (build 152)
 
 - Khi phần tiêu đề/thông tin bên dưới video đã cuộn hết về đầu, kéo xuống thêm để bật Chỉ xem. Cuộn bình thường, kéo ngắn hoặc bắt đầu từ mép hệ thống không bật chế độ.

@@ -26,7 +26,6 @@ import androidx.compose.ui.unit.*
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import kotlinx.coroutines.*
-import org.json.JSONArray
 
 class MainActivity : ComponentActivity() {
     var videoEdgeToEdge by mutableStateOf(false)
@@ -224,10 +223,10 @@ fun Home(
 ) {
     val ctx = LocalContext.current
     val prefs = remember { ctx.getSharedPreferences("local", Context.MODE_PRIVATE) }
-    var saved by remember { mutableStateOf(readClips(prefs)) }
     var sponsor by remember { mutableStateOf(prefs.getBoolean("sponsor", false)) }
     val video = service.activeId
     val library = service.library
+    val saved = library.saved
     var shelf by rememberSaveable { mutableStateOf("saved") }
     val collection =
         when (shelf) {
@@ -286,16 +285,7 @@ fun Home(
 
         service.closeVideo()
     }
-    fun toggle(c: Clip) {
-        if (saved.any { it.id == c.id } && library.history.none { it.id == c.id })
-            prefs.edit().remove("pos." + c.id).apply()
-        saved =
-            if (saved.any { it.id == c.id }) saved.filterNot { it.id == c.id }
-            else listOf(c) + saved
-        val data = JSONArray()
-        saved.forEach { data.put(JSONArray(listOf(it.id, it.title, it.channel, it.image))) }
-        prefs.edit().putString("saved", data.toString()).apply()
-    }
+    fun toggle(c: Clip) = library.toggleSaved(c)
     fun submit(value: String) {
         keyboard?.hide()
         query = value.trim().take(500)
@@ -469,6 +459,7 @@ fun Home(
                     }
                 } else if (tab == 1) {
                     ShelfHeader(service, shelf, { shelf = it }, collection.size)
+                    LibraryBackupActions(library)
                     if (collection.isEmpty())
                         Column(
                             Modifier.fillMaxWidth()

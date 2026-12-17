@@ -365,6 +365,7 @@ fun SettingsPane(
         SectionTitle("Cài đặt")
         ThemePicker(themeChange)
         Preferences(service)
+        PrivateDnsCard()
         Column(
             Modifier.fillMaxWidth()
                 .glass(
