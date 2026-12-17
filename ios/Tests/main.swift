@@ -18,3 +18,10 @@ precondition(shelf.saved.isEmpty)
 for i in 0...66 { shelf.log(Video(id:String(i),title:"test")) }
 precondition(shelf.recent.count==60)
 print("Library checks passed")
+var recommendations = Shelf()
+recommendations.log(Video(id:"abcdefghijk",title:"Piano buổi sáng"))
+let next = Video(id:"xyz12345678",title:"Piano thư giãn")
+recommendations.saved = [next, Video(id:"another1234",title:"Biển"), recommendations.recent[0]]
+recommendations.lists = ["Nhạc":[next]]
+precondition(recommendations.picks(privateMode:false) == [next])
+precondition(recommendations.picks(privateMode:true).isEmpty)

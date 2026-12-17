@@ -1,5 +1,6 @@
 import SwiftUI
 import WebKit
+import UIKit
 
 @main
 struct NoAdsApp: App {
@@ -40,10 +41,15 @@ struct Home: View {
     @State private var section = "Đã lưu"
     @FocusState private var focus: Bool
     private let tabs = ["Khám phá","Thư viện","Cài đặt"]
-    private var accent: Color { skin.colors[2] }
+    @AppStorage("dynamic") private var dynamic = true
+    @State private var album: UIImage?
+    @State private var hue: Color?
+    @State private var music = false
+    private var accent: Color { dynamic ? (hue ?? skin.colors[2]) : skin.colors[2] }
+    private var glow: Color { dynamic ? (hue ?? skin.colors[0]) : skin.colors[0] }
     var body: some View {
         ZStack {
-            LinearGradient(colors:[skin.colors[0].opacity(0.6),.black,skin.colors[1].opacity(0.6)], startPoint:.topTrailing,endPoint:.bottomLeading).ignoresSafeArea()
+            LinearGradient(colors:[glow.opacity(0.6),.black,skin.colors[1].opacity(0.6)], startPoint:.topTrailing,endPoint:.bottomLeading).ignoresSafeArea()
             GeometryReader { geo in
                 VStack(spacing:10) {
                     if model.active == nil || model.mini {
@@ -67,6 +73,10 @@ struct Home: View {
                             }.accessibilityLabel("Lưu video")
                             Button { model.close() } label: { Image(systemName:"xmark").padding(8) }.accessibilityLabel("Đóng video")
                         }
+                        if !model.mini && music && geo.size.height > 500 {
+                            Disc(art:album, accent:accent, playing:model.playing)
+                                .frame(height:min(geo.size.height*0.22,158))
+                        }
                         WebSurface(view:model.player)
                             .frame(height:model.mini ? min(geo.size.height*0.26,185) : nil)
                             .clipShape(RoundedRectangle(cornerRadius:18))
@@ -87,6 +97,10 @@ struct Home: View {
                 }.frame(maxHeight:.infinity,alignment:.top)
             }.padding(.horizontal,14).padding(.vertical,6)
         }.tint(accent)
+        .animation(.easeInOut(duration:0.35),value:accent)
+        .animation(.easeInOut(duration:0.25),value:music)
+        .animation(.easeInOut(duration:0.25),value:model.mini)
+        .task(id:model.active?.id) { await cover(model.active?.id) }
         .task { while !Task.isCancelled { await model.tick(); try? await Task.sleep(nanoseconds:750_000_000) } }
         .alert("Danh sách mới",isPresented:$creating) {
             TextField("Tên danh sách",text:$playlist)
@@ -98,6 +112,24 @@ struct Home: View {
             Button("Hủy",role:.cancel){}
         }
         .alert("Thông báo", isPresented:Binding(get:{!model.message.isEmpty},set:{if !$0 {model.message=""}})) { Button("Đóng"){} } message: { Text(model.message) }
+    }
+    @MainActor private func cover(_ id:String?) async {
+        album=nil
+        hue=nil
+        guard let id, let url=URL(string:"https://i.ytimg.com/vi/\(id)/mqdefault.jpg"),
+            let (data,_) = try? await URLSession.shared.data(from:url),
+            !Task.isCancelled,model.active?.id == id,let image=UIImage(data:data) else {return}
+        album=image
+        var pixel=[UInt8](repeating:0,count:4)
+        guard let cg=image.cgImage else {return}
+        pixel.withUnsafeMutableBytes { ptr in
+            let ctx=CGContext(data:ptr.baseAddress,width:1,height:1,bitsPerComponent:8,bytesPerRow:4,space:CGColorSpaceCreateDeviceRGB(),bitmapInfo:CGImageAlphaInfo.premultipliedLast.rawValue)
+            ctx?.interpolationQuality = .high
+            ctx?.draw(cg,in:CGRect(x:0,y:0,width:1,height:1))
+        }
+        var h: CGFloat=0, sat: CGFloat=0
+        UIColor(red:CGFloat(pixel[0])/255,green:CGFloat(pixel[1])/255,blue:CGFloat(pixel[2])/255,alpha:1).getHue(&h,saturation:&sat,brightness:nil,alpha:nil)
+        if sat>0.06 { hue=Color(hue:Double(h),saturation:0.53,brightness:1) }
     }
     private var explore: some View {
         VStack {
@@ -114,6 +146,11 @@ struct Home: View {
                             query="Nhạc Lofi Việt thư giãn"
                             model.submit(query)
                         } label: { FeatureCover(skin:skin) }.buttonStyle(.plain)
+                        let picks = model.shelf.picks(privateMode:hidden)
+                        if !picks.isEmpty {
+                            Text("Dành cho bạn").font(.headline)
+                            rows(picks)
+                        }
                         Text("Theo chủ đề").font(.title2.bold())
                         LazyVGrid(columns:[GridItem(.flexible()),GridItem(.flexible())],spacing:12){
                             ForEach(Topic.allCases,id:\.self){ topic in
@@ -164,6 +201,8 @@ struct Home: View {
     private func controls(_ item:Video) -> some View {
         ScrollView(.horizontal,showsIndicators:false){
             HStack(spacing:18){
+                Button(music ? "Ẩn đĩa" : "Đĩa nhạc"){music.toggle()}
+                Button("Tải lại"){model.player.reload()}
                 Button("−10s"){ model.command("v.currentTime=Math.max(0,v.currentTime-10)") }
                 Button("＋10s"){ model.command("v.currentTime+=10") }
                 Menu(String(format:"%g×",model.speed)){
@@ -200,6 +239,7 @@ struct Home: View {
                     }
                 }
                 VStack(spacing:15){
+                    Toggle("Dynamic Glass",isOn:$dynamic)
                     Toggle("Giảm độ trong suốt",isOn:$reduced)
                     Toggle("Không lưu lịch sử trong app",isOn:$hidden)
                     Toggle("Tự phát trong danh sách",isOn:$autoplay)
@@ -207,7 +247,7 @@ struct Home: View {
                     Text("Bộ lọc web giới hạn yêu cầu tới một số mạng quảng cáo bên thứ ba. SponsorBlock gửi mã video tới sponsor.ajay.app để tua qua phần tài trợ được đánh dấu. Trình phát web YouTube có thể hiển thị quảng cáo.").font(.footnote)
                 }.modifier(Glass())
                 Link("Kiểm tra bản mới",destination:URL(string:"https://github.com/minhquan130599/NoAdsNoWorries/releases")!)
-                Text("NoAdsNoWorries 1.0.0").font(.caption)
+                Text("NoAdsNoWorries 1.4.0").font(.caption)
             }
         }
     }
@@ -278,5 +318,27 @@ private struct TopicCard: View {
             LinearGradient(colors:[.clear,.black.opacity(0.72)],startPoint:.top,endPoint:.bottom)
             Text(topic.rawValue).font(.headline).frame(maxWidth:.infinity,maxHeight:.infinity,alignment:.bottomLeading).padding(13)
         }.frame(height:104).clipShape(RoundedRectangle(cornerRadius:21)).overlay(RoundedRectangle(cornerRadius:21).stroke(.white.opacity(0.24)))
+    }
+}
+
+private struct Disc: View {
+    let art: UIImage?
+    let accent: Color
+    let playing: Bool
+    @State private var base = Date()
+    @State private var previous = 0.0
+    var body: some View {
+        TimelineView(.animation(minimumInterval:1.0/30, paused:!playing)) { context in
+            ZStack {
+                Circle().fill(AngularGradient(colors:[.black,.gray,.black,accent,.black],center:.center))
+                ForEach(1..<10,id:\.self) { i in
+                    Circle().stroke(Color.white.opacity(0.25),lineWidth:0.6).scaleEffect(0.63+CGFloat(i)*0.036)
+                }
+                if let art { Image(uiImage:art).resizable().scaledToFill().clipShape(Circle()).scaleEffect(0.58) }
+                Circle().fill(.black).frame(width:10,height:10)
+            }.aspectRatio(1,contentMode:.fit).rotationEffect(.degrees(previous+(playing ? context.date.timeIntervalSince(base)*25 : 0)))
+        }.onChange(of:playing){ value in
+            if value { base=Date() } else { previous += Date().timeIntervalSince(base)*25 }
+        }
     }
 }

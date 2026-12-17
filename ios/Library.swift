@@ -41,3 +41,25 @@ struct Shelf: Codable {
         if let name { lists[name] = items } else { saved = items }
     }
 }
+
+extension Shelf {
+    func picks(privateMode: Bool) -> [Video] {
+        guard !privateMode && !recent.isEmpty else { return [] }
+        let skip: Set<String> = ["youtube","video","official","music","the","and","feat"]
+        func words(_ title: String) -> Set<String> {
+            Set(title.lowercased().split { !$0.isLetter && !$0.isNumber }.map(String.init)
+                .filter { $0.count > 2 && !skip.contains($0) })
+        }
+        var weights = [String:Int]()
+        for (i,v) in recent.prefix(20).enumerated() {
+            for w in words(v.title) { weights[w,default:0] += 20-i }
+        }
+        var seen = Set(recent.map(\.id))
+        var ranked = [(Video,Int)]()
+        for item in saved + lists.keys.sorted().flatMap({ lists[$0] ?? [] }) where seen.insert(item.id).inserted {
+            let score = words(item.title).reduce(0) { $0 + weights[$1,default:0] }
+            if score > 0 { ranked.append((item,score)) }
+        }
+        return ranked.sorted { $0.1 > $1.1 }.prefix(6).map { $0.0 }
+    }
+}

@@ -14,6 +14,7 @@ final class Studio: NSObject, ObservableObject, WKNavigationDelegate {
     }
     @Published var active: Video?
     @Published var mini = false
+    @Published var playing = false
     @Published var searching = false
     @Published var message = ""
     @Published var deadline: Date?
@@ -103,6 +104,7 @@ final class Studio: NSObject, ObservableObject, WKNavigationDelegate {
         queue = items
         if active?.id == item.id { return }
         active = item
+        playing = false
         recorded = false
         lastPosition = -1
         speed = 1
@@ -122,6 +124,7 @@ final class Studio: NSObject, ObservableObject, WKNavigationDelegate {
         sponsorTask?.cancel()
         player.pauseAllMediaPlayback(completionHandler: nil)
         player.load(URLRequest(url: URL(string:"about:blank")!))
+        playing = false
         active = nil
         deadline = nil
         mini = false
@@ -164,6 +167,8 @@ final class Studio: NSObject, ObservableObject, WKNavigationDelegate {
         if let title = data[3] as? String, !title.isEmpty, title != "YouTube", item.title != title {
             item.title = title; active = item
         }
+        let running = data[1] as? Bool == false && data[2] as? Bool != true
+        if running != playing { playing=running }
         if data[2] as? Bool == true {
             if !hidden && shelf.positions[item.id] != nil { shelf.positions[item.id] = nil }
             if UserDefaults.standard.bool(forKey:"autoplay") { step(1) }
