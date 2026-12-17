@@ -1,4 +1,7 @@
 import Foundation
+#if canImport(CoreGraphics)
+import CoreGraphics
+#endif
 let clip = Video.parse("https://youtu.be/abcdefghijk?t=8")!
 precondition(Video.parse("https://m.youtube.com/watch?v=abcdefghijk")==clip)
 precondition(Video.parse("https://youtube.com/shorts/abcdefghijk")==clip)
