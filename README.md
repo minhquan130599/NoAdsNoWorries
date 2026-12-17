@@ -1,4 +1,4 @@
-# NoAdsNoWorries • Android 1.0.1 và iOS 1.0.0
+# NoAdsNoWorries • Android và iOS 1.4.0
 
 **Bản thử nghiệm.** Xem [hướng dẫn dành cho iPhone và iPad](IOS.md) để chạy dự án SwiftUI. Phần dưới đây hướng dẫn dùng Android.
 
@@ -13,14 +13,20 @@ Trình xem video độc lập, giao diện tiếng Việt. Bản thử nghiệm 
 5. Chọn **Cài đặt → Giảm độ trong suốt** để tăng độ tương phản. Ô tìm kiếm, nút dán và thanh điều hướng lấy mẫu hình nền, làm mờ và mô phỏng khúc xạ ở mép. Bảng trống Đã lưu và bảng Cài đặt khi vừa màn hình cũng dùng hiệu ứng này. Các thẻ còn lại dùng lớp sáng và viền. Không chụp nội dung video.
 6. Trong **Cài đặt → Liquid Glass**, chạm vào một trong sáu hình xem trước để đổi giao diện. Ứng dụng tự lưu trên máy. Chọn **Cực quang** để trở về giao diện ban đầu.
 
-## Điều khiển Android 1.0
+## Điều khiển Android 1.4
 
 - Chạm hai lần vào nửa trái hoặc phải để tua 10 giây. Nhấn giữ để phát 2×, thả để trở về tốc độ cũ. Vuốt dọc bên trái chỉnh độ sáng cửa sổ, bên phải chỉnh âm lượng của ứng dụng. Vuốt nhanh xuống giữa video để quay lại. Nút khiên trên toàn màn hình khóa hoặc mở cảm ứng.
 - Dưới video, chọn **＋ Danh sách** để tạo playlist và thêm hoặc bỏ video. Mở video từ kết quả hay playlist để tạo hàng đợi. Dùng **Trước**, **Tiếp** hoặc chọn bài từ **Hàng đợi**. Bật **Tự phát tiếp** trong Cài đặt nếu muốn tự chuyển bài. Thanh phát nhỏ hỗ trợ vuốt ngang, vuốt lên và kéo thanh tua.
 - **Chỉ nghe** tắt track video khi có thể. Một số nguồn ghép sẵn vẫn truyền dữ liệu hình. **Hẹn giờ** có các mốc 5–90 phút, giảm âm lượng trong 30 giây cuối. Tốc độ tùy chỉnh từ 0,25× đến 3×.
-- Chất lượng thủ công được ghi nhớ. Khi dùng chế độ tự động, ưu tiên HLS nếu có. Với nguồn cố định ứng dụng chọn mức khởi đầu theo trạng thái mạng tính phí. Khi liên tiếp gặp HTTP 403, ứng dụng thử một kiểu luồng khác nếu có, sau đó làm mới thông tin nguồn một lần. Nếu vẫn bị từ chối, ứng dụng dừng thử tự động.
+- Chất lượng thủ công được ghi nhớ. Khi dùng chế độ tự động, ưu tiên HLS nếu có. Với nguồn cố định, ứng dụng chọn mức ban đầu theo mạng tính phí. Khi xem video có thể tua, hai mẫu băng thông liên tiếp có thể dẫn tới đổi mức sau 20 giây. Khi phải chờ tải lâu, ứng dụng có thể hạ mức sớm hơn. Chuyển nguồn có thể ngắt tiếng trong chốc lát. Khi liên tiếp gặp HTTP 403, ứng dụng thử một kiểu luồng khác nếu có, sau đó làm mới thông tin nguồn một lần. Nếu vẫn bị từ chối, ứng dụng dừng thử tự động.
 - **Thư viện** gồm Đã lưu, Lịch sử và các playlist. Lịch sử giữ tối đa 60 video, mục Xem tiếp gợi ý video gần nhất và cho phép tìm thêm theo tên kênh. Chế độ riêng tư ngừng ghi lịch sử và vị trí mới, không xóa mục đã lưu. SponsorBlock có bộ đếm thời lượng đã tua.
-- **Kiểm tra ngay** đọc danh sách phiên bản từ api.github.com. Nếu bật kiểm tra tự động, ứng dụng kiểm tra khi mở Cài đặt. Chọn **Tải từ GitHub** để tự xác nhận tải và cài trong trình duyệt. Bản thử nghiệm không tự cài APK.
+- **Dynamic Glass** đổi tông nền và thẻ theo ảnh video. Tắt trong Cài đặt để giữ nền chủ đề. Khi dùng **Chỉ nghe**, chọn **Lặp bài** để phát lại một bài.
+- **Dành cho bạn** ưu tiên video chưa xem từ các kênh hoặc tiêu đề quen thuộc. Máy lưu tối đa 120 kết quả tìm kiếm gần đây, dùng thêm video đã lưu và playlist. Xóa lịch sử để xóa bộ nhớ gợi ý. Bật riêng tư để ẩn gợi ý và dừng ghi kết quả.
+- **Kiểm tra ngay** đọc bản phát hành ổn định mới nhất từ GitHub. Có thể bật tự kiểm tra khi mở Cài đặt. Chọn tải và giữ màn hình này mở. Sau khi xác minh, bấm cài đặt và xác nhận với Android. Nếu hệ thống yêu cầu cấp quyền cài từ nguồn này, quay lại và bấm cài lần nữa sau khi cấp quyền.
+
+### Quy ước cập nhật Android
+
+Với thẻ vX.Y.Z, đính kèm NoAdsNoWorries-X.Y.Z.apk có SHA-256 trong dữ liệu GitHub Releases. Giới hạn 100 MiB. Mã gói và bộ chứng thư ký phải trùng với bản đang cài, versionCode phải tăng và versionName phải khớp thẻ. Bản thử nghiệm song song 1.4.0 có mã gói riêng và khóa debug mới. Không thể cập nhật đè bản 1.0.1. Dùng khóa phát hành ổn định do chủ dự án quản lý cho kênh chính thức.
 
 ## Phát dự phòng trên Android
 
@@ -37,7 +43,7 @@ WebView cần JavaScript và có thể lưu cookie, dữ liệu trang trên máy
 
 ## Quyền riêng tư và phạm vi
 
-Ứng dụng dùng Internet, kiểm tra trạng thái mạng, quyền dịch vụ phát đa phương tiện và giữ CPU hoạt động khi phát. Tên video và kênh có thể hiện trên màn hình khóa. Tìm kiếm, hình thu nhỏ và video được tải trực tiếp từ nhà cung cấp. SponsorBlock mặc định tắt. Khi bật, ứng dụng gửi mã video đến sponsor.ajay.app. Không cần cung cấp mật khẩu, cookie hay chứng chỉ. Lịch sử và playlist được lưu trên máy. Dữ liệu lưu cục bộ không đồng bộ với tài khoản Google.
+Ứng dụng dùng Internet, kiểm tra trạng thái mạng, quyền dịch vụ phát đa phương tiện và giữ CPU hoạt động khi phát. Tên video và kênh có thể hiện trên màn hình khóa. Tìm kiếm, hình thu nhỏ và video được tải trực tiếp từ nhà cung cấp. SponsorBlock mặc định tắt. Khi bật, ứng dụng gửi mã video đến sponsor.ajay.app. Không cần cung cấp mật khẩu, cookie hay chứng chỉ. Lịch sử, gợi ý và playlist được lưu trên máy. Quyền yêu cầu cài đặt gói chỉ dùng khi bạn chọn cài bản cập nhật. Dữ liệu lưu cục bộ không đồng bộ với tài khoản Google.
 
 Nguồn phát phụ thuộc vào NewPipeExtractor và dịch vụ bên ngoài. Video yêu cầu đăng nhập, hạn chế khu vực, một số luồng trực tiếp hoặc định dạng đặc biệt có thể không mở được. Bản thử nghiệm chưa có tải ngoại tuyến, lọc DNS hệ thống hay đồng bộ kênh. Không cam kết loại bỏ toàn bộ quảng cáo.
 
@@ -49,7 +55,7 @@ Dùng JDK 17, Android SDK Platform 35, Build Tools 35.0.0 và kết nối tới 
 ./gradlew testDebugUnitTest assembleDebug
 ```
 
-Thêm `-PparallelInstall=true` vào lệnh build để tạo bản cài song song có tên gói `vn.noads.player.glass`. Bản này có dữ liệu riêng, không cần gỡ bản 0.3.0 gốc hay bản 0.3.1 có đuôi .preview. Trên Windows dùng gradlew.bat. APK thử nghiệm ở app/build/outputs/apk/debug/app-debug.apk. Bản cài do bạn tự build có khóa ký khác bản thử nghiệm được gửi kèm. Nếu chữ ký khác, Android yêu cầu gỡ bản cũ trước và dữ liệu của ứng dụng sẽ mất. Không dùng khóa debug để phát hành sản phẩm.
+Thêm `-PparallelInstall=true` vào lệnh build để tạo bản cài song song có tên gói `vn.noads.player.glass.next`. Bản này có dữ liệu riêng, không cần gỡ bản 0.3.0 gốc hay bản 0.3.1 có đuôi .preview. Trên Windows dùng gradlew.bat. APK thử nghiệm ở app/build/outputs/apk/debug/app-debug.apk. Bản cài do bạn tự build có khóa ký khác bản thử nghiệm được gửi kèm. Nếu chữ ký khác, Android yêu cầu gỡ bản cũ trước và dữ liệu của ứng dụng sẽ mất. Không dùng khóa debug để phát hành sản phẩm.
 
 ## Thành phần
 

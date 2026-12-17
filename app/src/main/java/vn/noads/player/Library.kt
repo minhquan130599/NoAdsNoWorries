@@ -72,7 +72,21 @@ class Library(private val prefs: SharedPreferences) {
         )
         private set
 
+    var pool by mutableStateOf(readClips(prefs, "pool"))
+        private set
+
+    private var generation = 0L
+
+    fun searchToken() = if (privateMode) null else generation
+
+    fun collect(token: Long?, results: List<Clip>) {
+        if (token != generation || privateMode || results.isEmpty()) return
+        pool = (results + pool).distinctBy { it.id }.take(120)
+        prefs.edit().putString("pool", encodeClips(pool).toString()).apply()
+    }
+
     fun privacy(on: Boolean) {
+        generation++
         privateMode = on
         prefs.edit().putBoolean("private", on).apply()
     }
@@ -90,7 +104,9 @@ class Library(private val prefs: SharedPreferences) {
     }
 
     fun clear() {
-        val e = prefs.edit().remove("history")
+        generation++
+        pool = emptyList()
+        val e = prefs.edit().remove("history").remove("pool")
         val keep = readClips(prefs).map { it.id }.toSet()
         history.filterNot { it.id in keep }.forEach { e.remove("pos." + it.id) }
         e.apply()
@@ -103,5 +119,53 @@ class Library(private val prefs: SharedPreferences) {
         val root = JSONObject()
         lists.forEach { (k, v) -> root.put(k, encodeClips(v)) }
         prefs.edit().putString("playlists", root.toString()).apply()
+    }
+}
+
+object Suggestions {
+    private fun words(title: String) =
+        title
+            .lowercase()
+            .split(Regex("[^\\p{L}\\p{N}]+"))
+            .filter {
+                it.length >= 3 &&
+                    it !in
+                        setOf(
+                            "official",
+                            "music",
+                            "video",
+                            "lyrics",
+                            "full",
+                            "the",
+                            "nhạc",
+                            "của",
+                            "với",
+                        )
+            }
+            .toSet()
+
+    fun rank(history: List<Clip>, candidates: List<Clip>): List<Clip> {
+        if (history.isEmpty()) return emptyList()
+        val watched = history.map { it.id }.toSet()
+        val channels = mutableMapOf<String, Int>()
+        val terms = mutableMapOf<String, Int>()
+        history.take(20).forEachIndexed { i, clip ->
+            val weight = 20 - i
+            val channel = clip.channel.trim().lowercase()
+            if (channel.isNotEmpty()) channels[channel] = (channels[channel] ?: 0) + weight * 4
+            words(clip.title).forEach { terms[it] = (terms[it] ?: 0) + weight }
+        }
+        return candidates
+            .distinctBy { it.id }
+            .filter { it.id !in watched }
+            .map { clip ->
+                clip to
+                    ((channels[clip.channel.trim().lowercase()] ?: 0) +
+                        words(clip.title).sumOf { terms[it] ?: 0 })
+            }
+            .filter { it.second > 0 }
+            .sortedByDescending { it.second }
+            .take(10)
+            .map { it.first }
     }
 }

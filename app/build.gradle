@@ -8,11 +8,11 @@ android {
         applicationId 'vn.noads.player'
         minSdk 26
         targetSdk 35
-        versionCode 11
-        versionName '1.0.1'
+        versionCode 140
+        versionName '1.4.0'
         def preview = providers.gradleProperty('parallelInstall').orNull == 'true'
-        if (preview) applicationIdSuffix '.glass'
-        manifestPlaceholders = [appLabel: preview ? 'NoAdsNoWorries 1.0.1' : 'NoAdsNoWorries']
+        if (preview) applicationIdSuffix '.glass.next'
+        manifestPlaceholders = [appLabel: preview ? 'NoAdsNoWorries 1.4.0' : 'NoAdsNoWorries']
     }
     buildFeatures { compose true; buildConfig true }
     compileOptions {

@@ -182,6 +182,7 @@ fun Aurora() {
     val scene = LocalScene.current
     val quiet = ReduceGlass.current
     val theme = LocalGlassTheme.current
+    val art = LocalArt.current
     key(theme) {
         Box(
             Modifier.fillMaxSize()
@@ -197,6 +198,18 @@ fun Aurora() {
                                 dstSize = IntSize(size.width.roundToInt(), size.height.roundToInt()),
                             )
                         }
+                    if (!quiet && art.alpha > 0f)
+                        drawRect(
+                            Brush.radialGradient(
+                                listOf(art.copy(alpha = art.alpha * .48f), Color.Transparent),
+                                center =
+                                    androidx.compose.ui.geometry.Offset(
+                                        size.width * .8f,
+                                        size.height * .25f,
+                                    ),
+                                radius = size.height * .82f,
+                            )
+                        )
                 }
         )
     }

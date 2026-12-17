@@ -17,12 +17,21 @@ import androidx.compose.ui.semantics.*
 import androidx.compose.ui.unit.*
 import kotlin.math.*
 
+val LocalArt = compositionLocalOf { Color.Transparent }
+
+@Composable
+private fun tintByArt(base: Color, amount: Float): Color {
+    val art = LocalArt.current
+    return if (art.alpha == 0f) base
+    else lerp(base, art.copy(alpha = base.alpha), art.alpha * amount)
+}
+
 val mint: Color
-    @Composable get() = LocalGlassTheme.current.accent
+    @Composable get() = tintByArt(LocalGlassTheme.current.accent, .35f)
 val slate = Color(0xFF242744)
 val muted = Color(0xFFCED3EC)
 val ink: Color
-    @Composable get() = LocalGlassTheme.current.background
+    @Composable get() = tintByArt(LocalGlassTheme.current.background, .085f)
 val lilac = Color(0xFFD0B8FF)
 val ReduceGlass = compositionLocalOf { false }
 private val rimForGlass =
@@ -45,9 +54,10 @@ fun Modifier.glass(
     val shape = RoundedCornerShape(radius.dp)
     val quiet = ReduceGlass.current
     val theme = LocalGlassTheme.current
-    val toned =
+    val original =
         if (theme == GlassTheme.Aurora || tint.alpha == 0f || tint.alpha == 1f) tint
         else lerp(theme.background, Color(theme.first), .16f).copy(alpha = tint.alpha)
+    val toned = if (original.alpha == 1f || quiet) original else tintByArt(original, .27f)
     val base = if (quiet && toned.alpha > 0f) toned.copy(alpha = .99f) else toned
     val start =
         if (refract && !quiet) this.shadow(10.dp, shape, clip = false).clip(shape).lens(radius)

@@ -1,4 +1,4 @@
-# Kiểm thử NoAdsNoWorries • Android 1.0.1 và iOS 1.0.0
+# Kiểm thử NoAdsNoWorries • Android và iOS 1.4.0
 
 ## Tự động
 
@@ -47,3 +47,10 @@ Dùng một video công khai không yêu cầu đăng nhập. Lặp lại với 
 - Khi đang xem dở, kiểm tra địa chỉ YouTube nhận đúng mã video và số giây, không đưa URL luồng tạm thời sang web.
 - Trên thiết bị có WebView, kiểm tra phát thủ công, toàn màn hình, xoay, Back hai lần, tắt mạng, tải lại và mở ngoài. Kiểm tra không phát đồng thời hai nguồn.
 - Với WebView không khả dụng, kiểm tra có thông báo và vẫn dùng được nút mở ngoài.
+
+## Kiểm tra 1.4.0 trên máy thật
+
+- Android, chọn tự động với video dài có nhiều nguồn cố định. Giảm băng thông, sau đó khôi phục. Kiểm tra mốc phát, việc bỏ qua nguồn lỗi và xác nhận chọn thủ công giữ nguyên độ phân giải.
+- Đổi video có màu ảnh khác nhau, tắt Dynamic Glass, bật giảm trong suốt và thử lặp một bài. Trên iOS kiểm tra đĩa dừng khi tạm dừng.
+- Xem video, quay lại khám phá và kiểm tra gợi ý. Bật riêng tư giữa lượt tìm kiếm và xóa lịch sử. Mở lại để kiểm tra.
+- Dùng bản cũ hơn được ký bằng cùng khóa để kiểm tra tải từ GitHub. Thử từ chối quyền cài đặt, hủy cài đặt và thử lại. Xác nhận APK đã sửa, khác khóa hoặc khác gói bị từ chối.

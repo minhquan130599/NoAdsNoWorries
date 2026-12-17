@@ -44,6 +44,8 @@ class PlaybackService : MediaSessionService() {
     val library by lazy { Library(prefs) }
     var queue by mutableStateOf(emptyList<Clip>())
     var autoplay by mutableStateOf(false)
+    var dynamic by mutableStateOf(true)
+    var loop by mutableStateOf(false)
     var soundOnly by mutableStateOf(false)
     var speed by mutableFloatStateOf(1f)
     var skipped by mutableLongStateOf(0)
@@ -99,11 +101,17 @@ class PlaybackService : MediaSessionService() {
 
     fun audioOnly(on: Boolean) {
         soundOnly = on
+        if (!on) loopTrack(false)
         player.trackSelectionParameters =
             player.trackSelectionParameters
                 .buildUpon()
                 .setTrackTypeDisabled(C.TRACK_TYPE_VIDEO, on)
                 .build()
+    }
+
+    fun loopTrack(on: Boolean) {
+        loop = on
+        player.repeatMode = if (on) Player.REPEAT_MODE_ONE else Player.REPEAT_MODE_OFF
     }
 
     fun rate(value: Float) {
@@ -133,6 +141,39 @@ class PlaybackService : MediaSessionService() {
     var visible = false
     private var position = 0L
     private val tried = mutableSetOf<Int>()
+    private val adaptive = AdaptiveQuality()
+    private val denied = mutableSetOf<Int>()
+
+    private fun adapt(bps: Long, stalled: Boolean = false) {
+        val sources = playback?.choices ?: return
+        if (
+            soundOnly ||
+                prefs.getInt("quality", 0) != 0 ||
+                !player.playWhenReady ||
+                player.isCurrentMediaItemLive ||
+                !player.isCurrentMediaItemSeekable ||
+                player.currentPosition < 1000 ||
+                player.duration - player.currentPosition < 20000 ||
+                (!stalled && !player.isPlaying) ||
+                failure.isNotEmpty()
+        )
+            return
+        val next =
+            adaptive.sample(
+                sources,
+                index,
+                denied,
+                bps,
+                android.os.SystemClock.elapsedRealtime(),
+                stalled,
+            ) ?: return
+        position = resumeOffset()
+        index = next
+        tried.clear()
+        tried.addAll(denied)
+        start(sources[next], true)
+    }
+
     private val factory by lazy {
         DefaultMediaSourceFactory(
             DefaultHttpDataSource.Factory()
@@ -146,6 +187,7 @@ class PlaybackService : MediaSessionService() {
 
     override fun onCreate() {
         super.onCreate()
+        dynamic = prefs.getBoolean("dynamic", true)
         autoplay = prefs.getBoolean("autoplay", false)
         skipped = prefs.getLong("skipped", 0L)
         player =
@@ -153,6 +195,23 @@ class PlaybackService : MediaSessionService() {
                 setAudioAttributes(AudioAttributes.DEFAULT, true)
                 setHandleAudioBecomingNoisy(true)
                 setWakeMode(C.WAKE_MODE_LOCAL)
+                addAnalyticsListener(
+                    object : androidx.media3.exoplayer.analytics.AnalyticsListener {
+                        override fun onBandwidthEstimate(
+                            eventTime:
+                                androidx.media3.exoplayer.analytics.AnalyticsListener.EventTime,
+                            totalLoadTimeMs: Int,
+                            totalBytesLoaded: Long,
+                            bitrateEstimate: Long,
+                        ) {
+                            if (
+                                totalBytesLoaded >= 65536 &&
+                                    eventTime.mediaPeriodId == eventTime.currentMediaPeriodId
+                            )
+                                adapt(bitrateEstimate)
+                        }
+                    }
+                )
                 addListener(
                     object : Player.Listener {
                         override fun onPlayerError(error: PlaybackException) {
@@ -163,6 +222,7 @@ class PlaybackService : MediaSessionService() {
                                     .filterIsInstance<HttpDataSource.InvalidResponseCodeException>()
                                     .firstOrNull()
                                     ?.responseCode
+                            denied.add(index)
                             val next = PlaybackPolicy.alternative(choices, index, tried, http)
                             if (next != null) {
                                 position = resumeOffset()
@@ -175,7 +235,7 @@ class PlaybackService : MediaSessionService() {
                                     val offset = resumeOffset()
                                     jobs.launch {
                                         yield()
-                                        if (activeId == key)
+                                        if (activeId == key && player.playerError === error)
                                             open(
                                                 key,
                                                 saved,
@@ -189,6 +249,8 @@ class PlaybackService : MediaSessionService() {
                                 }
                                 failure =
                                     when {
+                                        http == 403 ->
+                                            "HTTP 403 • Nguồn vẫn từ chối sau khi làm mới. Có thể mở bằng YouTube."
                                         http != null -> "Nguồn phát trả về HTTP $http."
                                         error.errorCode in 4001..4999 ->
                                             "Thiết bị không giải mã được video (mã ${error.errorCode})."
@@ -207,6 +269,19 @@ class PlaybackService : MediaSessionService() {
                         }
 
                         override fun onPlaybackStateChanged(state: Int) {
+                            if (state == Player.STATE_BUFFERING && !player.isPlaying) {
+                                val id = activeId
+                                val selected = index
+                                jobs.launch {
+                                    delay(2500)
+                                    if (
+                                        activeId == id &&
+                                            selected == index &&
+                                            player.playbackState == Player.STATE_BUFFERING
+                                    )
+                                        adapt(0, true)
+                                }
+                            }
                             if (state == Player.STATE_ENDED) {
                                 savePosition()
                                 if (autoplay && (timer == 0 || timer > 1))
@@ -277,11 +352,12 @@ class PlaybackService : MediaSessionService() {
             saved = save
             return
         }
+        val anonymous = library.privateMode || (refreshOffset != null && suppressHistory)
         reset()
         activeId = id
         retry403 = refreshOffset != null
         logged = false
-        suppressHistory = library.privateMode
+        suppressHistory = anonymous
         saved = save
         position = refreshOffset ?: if (!library.privateMode) prefs.getLong("pos." + id, 0L) else 0L
         pending = true
@@ -318,11 +394,13 @@ class PlaybackService : MediaSessionService() {
         val resume = player.playWhenReady || failure.isNotBlank()
         position = player.currentPosition.coerceAtLeast(0)
         tried.clear()
+        denied.clear()
         index = i
         start(source, resume)
     }
 
     private fun start(source: Source, resume: Boolean) {
+        adaptive.reset(android.os.SystemClock.elapsedRealtime())
         tried.add(index)
         failure = ""
         val media =
@@ -393,6 +471,7 @@ class PlaybackService : MediaSessionService() {
         status = ""
         index = 0
         tried.clear()
+        denied.clear()
     }
 
     fun closeVideo() {

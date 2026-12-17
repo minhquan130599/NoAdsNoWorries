@@ -2,6 +2,7 @@ package vn.noads.player
 
 import android.content.Intent
 import android.net.Uri
+import android.provider.Settings
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
@@ -10,10 +11,8 @@ import androidx.compose.ui.*
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.*
+import java.io.File
 import kotlinx.coroutines.*
-import okhttp3.OkHttpClient
-import okhttp3.Request
-import org.json.JSONArray
 
 @Composable
 private fun Strip(content: @Composable RowScope.() -> Unit) {
@@ -100,6 +99,7 @@ fun Options(s: PlaybackService, clip: Clip) {
     }
     Strip {
         Pill("Chỉ nghe", s.soundOnly) { s.audioOnly(!s.soundOnly) }
+        if (s.soundOnly) Pill("Lặp bài", s.loop) { s.loopTrack(!s.loop) }
         if (Plan.adjacent(s.queue, clip.id, -1) != null) Pill("Trước") { s.advance(-1) }
         if (Plan.adjacent(s.queue, clip.id, 1) != null) Pill("Tiếp") { s.advance() }
         if (s.queue.isNotEmpty()) Pill("Hàng đợi · ${s.queue.size}") { panel = "Hàng đợi" }
@@ -186,27 +186,6 @@ fun Options(s: PlaybackService, clip: Clip) {
         )
 }
 
-private const val repo = "https://github.com/minhquan130599/NoAdsNoWorries/releases"
-
-private suspend fun updateTag() =
-    withContext(Dispatchers.IO) {
-        val request =
-            Request.Builder()
-                .url(
-                    "https://api.github.com/repos/minhquan130599/NoAdsNoWorries/releases?per_page=20"
-                )
-                .build()
-        OkHttpClient().newCall(request).execute().use { response ->
-            check(response.isSuccessful)
-            val releases = JSONArray(response.body!!.string())
-            (0 until releases.length())
-                .map { releases.getJSONObject(it) }
-                .filterNot { it.optBoolean("draft") }
-                .map { it.getString("tag_name") }
-                .firstOrNull { Plan.newer(it, BuildConfig.VERSION_NAME) }
-        }
-    }
-
 @Composable
 fun Preferences(s: PlaybackService) {
     val lib = s.library
@@ -214,22 +193,38 @@ fun Preferences(s: PlaybackService) {
     val prefs = remember { ctx.getSharedPreferences("local", 0) }
     var auto by remember { mutableStateOf(prefs.getBoolean("updates", false)) }
     var status by remember { mutableStateOf("") }
-    var tag by remember { mutableStateOf("") }
+    var release by remember { mutableStateOf<Release?>(null) }
+    var apk by remember { mutableStateOf<File?>(null) }
+    var busy by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
     var check by remember { mutableIntStateOf(if (auto) 1 else 0) }
     LaunchedEffect(check) {
         if (check > 0) {
+            busy = true
+            apk = null
+            release = null
             status = "Đang kiểm tra…"
             try {
-                tag = updateTag().orEmpty()
-                status = if (tag.isBlank()) "Không có phiên bản mới hơn" else "Đã có $tag"
+                release = Updates.latest()
+                status =
+                    release?.let { "Đã có ${it.tag} · ${it.size/1048576} MB" }
+                        ?: "Không có phiên bản ổn định mới hơn"
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                status = "Không kết nối được GitHub"
+                status =
+                    if (e is IllegalArgumentException) "Bản mới thiếu APK hoặc SHA-256 hợp lệ"
+                    else "Không kết nối được GitHub"
+            } finally {
+                busy = false
             }
         }
     }
     Column(Modifier.fillMaxWidth().glass()) {
+        SettingLine(Glyph.Music, "Dynamic Glass", "Đổi màu giao diện theo ảnh video", s.dynamic) {
+            s.dynamic = it
+            prefs.edit().putBoolean("dynamic", it).apply()
+        }
         SettingLine(Glyph.List, "Tự phát tiếp", "Theo thứ tự kết quả hoặc danh sách", s.autoplay) {
             s.autoplay = it
             prefs.edit().putBoolean("autoplay", it).apply()
@@ -245,7 +240,7 @@ fun Preferences(s: PlaybackService) {
         SettingLine(Glyph.Arrow, "Kiểm tra cập nhật", "Liên hệ GitHub khi mở Cài đặt", auto) {
             auto = it
             prefs.edit().putBoolean("updates", it).apply()
-            if (it) check++
+            if (it && !busy) check++
         }
         Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
             Text(
@@ -253,22 +248,62 @@ fun Preferences(s: PlaybackService) {
                 color = mint,
             )
             if (status.isNotBlank()) Text(status, fontSize = 13.sp)
+            release?.let { item ->
+                val file = apk
+                if (!busy)
+                    Button(
+                        onClick = {
+                            busy = true
+                            scope.launch {
+                                try {
+                                    if (file == null) {
+                                        status = "Đang tải…"
+                                        apk =
+                                            Updates.download(ctx, item) { status = "Đang tải $it%" }
+                                        status = "Đã xác minh ${item.tag} và chữ ký APK"
+                                    } else if (!ctx.packageManager.canRequestPackageInstalls()) {
+                                        status =
+                                            "Cấp quyền cài ứng dụng, sau đó quay lại và nhấn Cài đặt."
+                                        ctx.startActivity(
+                                            Intent(
+                                                Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                                                Uri.parse("package:" + ctx.packageName),
+                                            )
+                                        )
+                                    } else {
+                                        withContext(Dispatchers.IO) {
+                                            Updates.verify(ctx, file, item)
+                                        }
+                                        ctx.startActivity(Updates.installer(ctx, file))
+                                    }
+                                } catch (e: CancellationException) {
+                                    throw e
+                                } catch (e: Exception) {
+                                    apk = null
+                                    status =
+                                        if (e is IllegalArgumentException)
+                                            "Từ chối APK • Kiểm tra SHA-256, mã gói, phiên bản hoặc chữ ký thất bại."
+                                        else "Không tải hoặc mở được APK. Hãy thử lại."
+                                } finally {
+                                    busy = false
+                                }
+                            }
+                        }
+                    ) {
+                        Text(if (file == null) "Tải APK ${item.tag}" else "Cài đặt ${item.tag}")
+                    }
+            }
             Strip {
-                TextButton(onClick = { check++ }) { Text("Kiểm tra ngay") }
+                TextButton(enabled = !busy, onClick = { check++ }) { Text("Kiểm tra ngay") }
                 TextButton(
                     onClick = {
                         runCatching {
-                                ctx.startActivity(
-                                    Intent(
-                                        Intent.ACTION_VIEW,
-                                        Uri.parse(if (tag.isEmpty()) repo else "$repo/tag/$tag"),
-                                    )
-                                )
+                                ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(repo)))
                             }
                             .onFailure { status = "Không có trình duyệt" }
                     }
                 ) {
-                    Text("Tải từ GitHub")
+                    Text("Xem GitHub")
                 }
             }
         }

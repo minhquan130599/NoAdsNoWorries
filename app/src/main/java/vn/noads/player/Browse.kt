@@ -98,7 +98,13 @@ private val queries =
     listOf("Nhạc acoustic Việt", "Du lịch Việt Nam", "Khám phá vũ trụ", "Âm thanh thiên nhiên")
 
 @Composable
-fun Discovery(submit: (String) -> Unit, last: Clip?, open: (String) -> Unit) {
+fun Discovery(
+    submit: (String) -> Unit,
+    last: Clip?,
+    open: (String) -> Unit,
+    picks: List<Clip>,
+    playPick: (String) -> Unit,
+) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         Box(
             Modifier.fillMaxWidth().clip(RoundedCornerShape(30.dp)).clickable(
@@ -162,6 +168,48 @@ fun Discovery(submit: (String) -> Unit, last: Clip?, open: (String) -> Unit) {
                     Text("Thêm từ " + last.channel, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             Spacer(Modifier.height(12.dp))
+        }
+        if (picks.isNotEmpty()) {
+            SectionTitle("Dành cho bạn")
+            LazyRow(
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                contentPadding = PaddingValues(vertical = 14.dp),
+            ) {
+                items(picks, key = { it.id }) { clip ->
+                    Column(
+                        Modifier.width(184.dp)
+                            .glass(18, action = { playPick(clip.id) })
+                            .padding(8.dp)
+                    ) {
+                        AsyncImage(
+                            clip.image,
+                            null,
+                            Modifier.fillMaxWidth()
+                                .aspectRatio(16f / 9)
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(slate),
+                            contentScale = ContentScale.Crop,
+                        )
+                        Text(
+                            clip.title,
+                            Modifier.padding(top = 8.dp),
+                            maxLines = 2,
+                            minLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                            fontSize = 14.sp,
+                            lineHeight = 18.sp,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                        Text(
+                            clip.channel,
+                            color = muted,
+                            fontSize = 12.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+            }
         }
         SectionTitle("Theo chủ đề")
         Spacer(Modifier.height(14.dp))

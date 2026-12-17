@@ -1,5 +1,12 @@
 # NoAdsNoWorries
 
+## 1.4.0 • Bản thử nghiệm gộp các mốc 1.1–1.4
+
+- Android điều chỉnh độ phân giải trong khi phát, bỏ qua nguồn lỗi và giữ trạng thái riêng tư khi làm mới sau HTTP 403.
+- Dynamic Glass và gợi ý cục bộ cho Android và iOS. Android có lặp bài trong chế độ chỉ nghe. iOS thêm đĩa quay và thử tải lại.
+- Android tải APK theo yêu cầu, kiểm tra SHA-256, phiên bản, gói và chữ ký trước khi mở trình cài đặt.
+- Bản Android cài song song dùng đuôi .glass.next. Dữ liệu của các bản trước vẫn ở ứng dụng cũ.
+
 ## Android 1.0.1 • Bản thử nghiệm
 
 - Đưa các lựa chọn xử lý lỗi lên trước danh sách điều khiển và thêm trình phát web do người dùng chủ động mở.

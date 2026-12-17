@@ -151,49 +151,61 @@ class MainActivity : ComponentActivity() {
                 LocalGlassTheme provides theme,
                 LocalScene provides remember(theme) { Scene() },
             ) {
-                MaterialTheme(
-                    colorScheme =
-                        darkColorScheme(
-                            primary = mint,
-                            onPrimary = ink,
-                            background = ink,
-                            surface = ink,
-                            onSurface = Color.White,
-                            surfaceVariant = slate,
-                            onSurfaceVariant = muted,
-                        )
-                ) {
-                    Box(Modifier.fillMaxSize().background(ink)) {
-                        if (!mini && !videoEdgeToEdge) Aurora()
-                        Surface(
-                            modifier =
-                                if (mini || videoEdgeToEdge) Modifier.fillMaxSize()
-                                else Modifier.fillMaxSize().safeDrawingPadding(),
-                            color = Color.Transparent,
-                            contentColor = Color.White,
-                        ) {
-                            val connected = service
-                            if (connected != null)
-                                Home(
-                                    connected,
-                                    shared,
-                                    {
-                                        reduced = it
-                                        prefs.edit().putBoolean("reduced", it).apply()
-                                    },
-                                    { choice ->
-                                        theme = choice
-                                        prefs.edit().putString("glassTheme", choice.key).apply()
-                                    },
-                                ) {
-                                    shared = null
-                                }
-                            else if (!bound)
-                                Text("Không thể kết nối trình phát. Hãy mở lại ứng dụng.")
-                            else
-                                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                                    CircularProgressIndicator()
-                                }
+                val clip = service?.takeIf { it.dynamic }?.playback?.clip
+                val shade by
+                    androidx.compose.animation.animateColorAsState(
+                        if (clip == null) Color.Transparent else artworkColor(clip),
+                        androidx.compose.animation.core.tween(if (reduced) 0 else 650),
+                        label = "Album",
+                    )
+                CompositionLocalProvider(LocalArt provides shade) {
+                    MaterialTheme(
+                        colorScheme =
+                            darkColorScheme(
+                                primary = mint,
+                                onPrimary = ink,
+                                background = ink,
+                                surface = ink,
+                                onSurface = Color.White,
+                                surfaceVariant = slate,
+                                onSurfaceVariant = muted,
+                            )
+                    ) {
+                        Box(Modifier.fillMaxSize().background(ink)) {
+                            if (!mini && !videoEdgeToEdge) Aurora()
+                            Surface(
+                                modifier =
+                                    if (mini || videoEdgeToEdge) Modifier.fillMaxSize()
+                                    else Modifier.fillMaxSize().safeDrawingPadding(),
+                                color = Color.Transparent,
+                                contentColor = Color.White,
+                            ) {
+                                val connected = service
+                                if (connected != null)
+                                    Home(
+                                        connected,
+                                        shared,
+                                        {
+                                            reduced = it
+                                            prefs.edit().putBoolean("reduced", it).apply()
+                                        },
+                                        { choice ->
+                                            theme = choice
+                                            prefs.edit().putString("glassTheme", choice.key).apply()
+                                        },
+                                    ) {
+                                        shared = null
+                                    }
+                                else if (!bound)
+                                    Text("Không thể kết nối trình phát. Hãy mở lại ứng dụng.")
+                                else
+                                    Box(
+                                        Modifier.fillMaxSize(),
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        CircularProgressIndicator()
+                                    }
+                            }
                         }
                     }
                 }
@@ -239,6 +251,15 @@ fun Home(
     var message by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
     var retry by remember { mutableIntStateOf(0) }
+    val picks =
+        remember(library.privateMode, library.history, library.pool, saved, library.lists) {
+            if (library.privateMode) emptyList()
+            else
+                Suggestions.rank(
+                    library.history,
+                    library.pool + saved + library.lists.values.flatten(),
+                )
+        }
     val keyboard = LocalSoftwareKeyboardController.current
     fun showVideo(id: String) {
         keyboard?.hide()
@@ -305,7 +326,9 @@ fun Home(
             busy = true
             message = ""
             try {
+                val token = library.searchToken()
                 list = withContext(Dispatchers.IO) { VideoSource.search(term) }
+                library.collect(token, list)
                 if (list.isEmpty()) message = "Không có video phù hợp. Hãy thử từ khóa khác."
             } catch (e: CancellationException) {
                 throw e
@@ -422,6 +445,11 @@ fun Home(
                                 ::submit,
                                 if (library.privateMode) null else library.history.firstOrNull(),
                                 ::showVideo,
+                                picks,
+                                { chosen ->
+                                    showVideo(chosen)
+                                    service.queue = picks
+                                },
                             )
                         else -> Results(list, saved, resultsState, ::showVideo, ::toggle)
                     }

@@ -1,6 +1,6 @@
 # NoAdsNoWorries cho iPhone và iPad
 
-Bản thử nghiệm 1.0.0 nhắm iOS và iPadOS 16 trở lên. Mã SwiftUI nằm trong thư mục `ios`. Phần tìm kiếm và phát nhúng trang di động YouTube bằng WebKit. Bộ lọc WebKit áp dụng cho yêu cầu bên thứ ba tới doubleclick.net, googlesyndication.com và googleadservices.com. Trình phát web có thể hiển thị quảng cáo và yêu cầu tương tác để phát. Không có máy chủ trung gian hoặc khóa API riêng.
+Bản thử nghiệm 1.4.0 nhắm iOS và iPadOS 16 trở lên. Mã SwiftUI nằm trong thư mục `ios`. Phần tìm kiếm và phát nhúng trang di động YouTube bằng WebKit. Bộ lọc WebKit áp dụng cho yêu cầu bên thứ ba tới doubleclick.net, googlesyndication.com và googleadservices.com. Trình phát web có thể hiển thị quảng cáo và yêu cầu tương tác để phát. Không có máy chủ trung gian hoặc khóa API riêng.
 
 ## Chạy trên Simulator
 
@@ -19,6 +19,8 @@ xcrun simctl launch booted vn.noads.player.glass
 4. Để phân phối TestFlight cần cấu hình tài khoản nhà phát triển Apple, biểu tượng ứng dụng, thông tin quyền riêng tư và quy trình Archive riêng. Kho này không chứa chứng chỉ hoặc hồ sơ ký.
 
 ## Dùng thử
+
+Bản 1.4.0 thêm Dynamic Glass, đĩa nhạc quay khi phát, thử tải lại và gợi ý cục bộ từ tiêu đề đã xem đối chiếu với video đã lưu hoặc playlist. Đĩa nhạc đi kèm trình phát web. Việc chọn chất lượng do trang YouTube quản lý.
 
 - Trong Khám phá, nhập từ khóa hoặc dán URL YouTube. Khi nội dung web hiện ra, chạm phát nếu cần. Dùng nút mũi tên xuống để thu gọn và tiếp tục tìm kiếm. Khi chạm một kết quả khác, video đó thay thế video hiện tại.
 - Dùng dấu trang để lưu hoặc bỏ lưu. Menu Danh sách dùng để tạo, thêm hoặc bỏ video. Trong Thư viện, chạm tên mục hiện tại để đổi giữa Đã lưu, Lịch sử và playlist.
