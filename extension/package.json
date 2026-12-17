@@ -1,0 +1,26 @@
+{
+  "name": "noadsnoworries-desktop-extension",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "postinstall": "wxt prepare",
+    "dev": "wxt --browser chrome",
+    "typecheck": "tsc --noEmit",
+    "build": "wxt build --browser chrome",
+    "test": "npm run typecheck && npm run build && node --experimental-strip-types --test scripts/*.test.mjs",
+    "zip": "wxt zip --browser chrome"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "4.1.18",
+    "tailwindcss": "4.1.18",
+    "typescript": "5.9.3",
+    "wxt": "0.21.5"
+  },
+  "dependencies": {
+    "preact": "10.27.2"
+  }
+}

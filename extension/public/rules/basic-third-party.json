@@ -1,0 +1,22 @@
+[
+  {
+    "id": 1,
+    "priority": 1,
+    "action": { "type": "block" },
+    "condition": {
+      "requestDomains": ["ad.doubleclick.net", "googleads.g.doubleclick.net", "pagead2.googlesyndication.com"],
+      "domainType": "thirdParty",
+      "resourceTypes": ["image", "script", "sub_frame", "xmlhttprequest", "ping"]
+    }
+  },
+  {
+    "id": 2,
+    "priority": 1,
+    "action": { "type": "block" },
+    "condition": {
+      "requestDomains": ["www.google-analytics.com", "region1.google-analytics.com"],
+      "domainType": "thirdParty",
+      "resourceTypes": ["image", "ping", "xmlhttprequest"]
+    }
+  }
+]

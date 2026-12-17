@@ -1,0 +1,10 @@
+/* Keep these vendor component markers narrow; not a player container selector. */
+ytd-promoted-sparkles-web-renderer,
+ytd-promoted-sparkles-text-search-renderer,
+ytd-display-ad-renderer,
+ytd-in-feed-ad-layout-renderer,
+ytd-ad-slot-renderer,
+ytd-companion-slot-renderer,
+ytd-reel-video-renderer ytd-ad-slot-renderer {
+  display: none !important;
+}
