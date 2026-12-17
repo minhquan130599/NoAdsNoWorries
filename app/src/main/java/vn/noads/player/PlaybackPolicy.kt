@@ -32,6 +32,21 @@ object PlaybackPolicy {
         return (1 until size).map { (it + current) % size }.firstOrNull { it !in tried }
     }
 
+    // Try one different transport before refreshing a denied URL, not every resolution.
+    fun alternative(sources: List<Source>, current: Int, tried: Set<Int>, http: Int?): Int? {
+        if (http != 403) return next(sources.size, current, tried)
+        val source = sources.getOrNull(current) ?: return null
+        if (tried.size >= 2) return null
+        return sources.indices.firstOrNull {
+            it != current && it !in tried && sources[it].hls != source.hls
+        }
+            ?: sources.indices.firstOrNull {
+                it != current &&
+                    it !in tried &&
+                    (sources[it].audio == null) != (source.audio == null)
+            }
+    }
+
     fun bookmark(position: Long, duration: Long): Long =
         if (duration > 5000 && position in 1000L..(duration - 5000L)) position else 0
 }

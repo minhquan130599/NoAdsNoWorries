@@ -158,23 +158,21 @@ class PlaybackService : MediaSessionService() {
                         override fun onPlayerError(error: PlaybackException) {
                             if (activeId == null) return
                             val choices = playback?.choices.orEmpty()
-                            val next = PlaybackPolicy.next(choices.size, index, tried)
+                            val http =
+                                generateSequence<Throwable>(error) { it.cause }
+                                    .filterIsInstance<HttpDataSource.InvalidResponseCodeException>()
+                                    .firstOrNull()
+                                    ?.responseCode
+                            val next = PlaybackPolicy.alternative(choices, index, tried, http)
                             if (next != null) {
-                                position = player.currentPosition.coerceAtLeast(0)
+                                position = resumeOffset()
                                 index = next
                                 start(choices[next], player.playWhenReady)
                             } else {
-                                val http =
-                                    generateSequence<Throwable>(error) { it.cause }
-                                        .filterIsInstance<
-                                            HttpDataSource.InvalidResponseCodeException
-                                        >()
-                                        .firstOrNull()
-                                        ?.responseCode
                                 if (http == 403 && !retry403) {
                                     val key = activeId ?: return
                                     val resume = player.playWhenReady
-                                    val offset = player.currentPosition
+                                    val offset = resumeOffset()
                                     jobs.launch {
                                         yield()
                                         if (activeId == key)
@@ -191,8 +189,7 @@ class PlaybackService : MediaSessionService() {
                                 }
                                 failure =
                                     when {
-                                        http != null ->
-                                            "Nguồn phát trả về HTTP $http. Thử tải lại hoặc mở bên ngoài."
+                                        http != null -> "Nguồn phát trả về HTTP $http."
                                         error.errorCode in 4001..4999 ->
                                             "Thiết bị không giải mã được video (mã ${error.errorCode})."
                                         else ->
@@ -244,6 +241,10 @@ class PlaybackService : MediaSessionService() {
         if (intent?.action == LOCAL) local else super.onBind(intent)
 
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession = session
+
+    fun resumeOffset(): Long =
+        if (player.isCurrentMediaItemLive) 0
+        else player.currentPosition.takeIf { it > 0 } ?: position.coerceAtLeast(0)
 
     fun savePosition() {
         val id = activeId ?: return
@@ -304,7 +305,7 @@ class PlaybackService : MediaSessionService() {
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
-                    failure = "Không tải được video. Kiểm tra mạng hoặc thử mở bên ngoài."
+                    failure = "Không tải được video. Hãy kiểm tra kết nối mạng."
                 } finally {
                     if (isActive) pending = false
                 }

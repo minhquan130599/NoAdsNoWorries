@@ -1,5 +1,11 @@
 # NoAdsNoWorries
 
+## Android 1.0.1 • Bản thử nghiệm
+
+- Đưa các lựa chọn xử lý lỗi lên trước danh sách điều khiển và thêm trình phát web do người dùng chủ động mở.
+- Giới hạn việc thử lại khi các nguồn trả về HTTP 403 liên tiếp, giữ mốc phát để chuyển sang web nếu có.
+- Bản iOS vẫn là 1.0.0.
+
 ## 1.0.0 • Bản thử nghiệm
 
 - Thêm dự án iOS 16+ bằng SwiftUI và WebKit, thư viện riêng, nhạc theo danh sách, hẹn giờ khi app hoạt động và SponsorBlock tùy chọn.

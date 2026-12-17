@@ -139,6 +139,62 @@ fun Watch(
                     LinearProgressIndicator(Modifier.fillMaxWidth())
                     Text("Đang tìm nguồn phát…")
                 }
+                if (failure.isNotBlank()) {
+                    Column(
+                        Modifier.fillMaxWidth().glass(22, Color(0xA232152B)).padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Text(failure, color = MaterialTheme.colorScheme.error)
+                        Text(
+                            "Trình phát web dùng trang YouTube và có thể hiển thị quảng cáo. Các điều khiển riêng của ứng dụng sẽ tạm dừng.",
+                            fontSize = 13.sp,
+                            color = muted,
+                        )
+                        Button(
+                            modifier = Modifier.fillMaxWidth(),
+                            onClick = {
+                                val offset = service.resumeOffset()
+                                player.pause()
+                                service.sleep(0)
+                                runCatching {
+                                        ctx.startActivity(
+                                            Intent(ctx, WebPlaybackActivity::class.java)
+                                                .putExtra("id", id)
+                                                .putExtra("offset", offset)
+                                        )
+                                    }
+                                    .onFailure {
+                                        service.failure =
+                                            "Không thể mở trình phát web trên thiết bị này."
+                                    }
+                            },
+                        ) {
+                            Text("Xem trong ứng dụng bằng web")
+                        }
+                        Row(
+                            Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                        ) {
+                            TextButton(onClick = { service.open(id, saved, sponsors, true) }) {
+                                Text("Thử lại")
+                            }
+                            TextButton(
+                                onClick = {
+                                    runCatching {
+                                            ctx.startActivity(
+                                                Intent(Intent.ACTION_VIEW, Uri.parse(Rules.url(id)))
+                                            )
+                                        }
+                                        .onFailure {
+                                            service.failure = "Không có ứng dụng mở liên kết."
+                                        }
+                                }
+                            ) {
+                                Text("Mở ngoài")
+                            }
+                        }
+                    }
+                }
                 playback?.let { item ->
                     Row(
                         Modifier.fillMaxWidth(),
@@ -231,14 +287,7 @@ fun Watch(
                         }
                     }
                 }
-                if (failure.isNotBlank())
-                    Column(Modifier.fillMaxWidth().glass(22, Color(0xA232152B)).padding(16.dp)) {
-                        Text(failure, color = MaterialTheme.colorScheme.error)
-                        Button(onClick = { service.open(id, saved, sponsors, true) }) {
-                            Text("Thử lại")
-                        }
-                    }
-                if (!pending)
+                if (!pending && failure.isBlank())
                     TextButton(
                         onClick = {
                             runCatching {

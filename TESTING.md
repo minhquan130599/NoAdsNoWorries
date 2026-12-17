@@ -1,4 +1,4 @@
-# Kiểm thử NoAdsNoWorries 1.0.0
+# Kiểm thử NoAdsNoWorries • Android 1.0.1 và iOS 1.0.0
 
 ## Tự động
 
@@ -40,3 +40,10 @@ Dùng một video công khai không yêu cầu đăng nhập. Lặp lại với 
 - Trên Android, kiểm tra tua khi đang dừng, cử chỉ ở mỗi bên, giữ để phát 2× rồi thả, khóa toàn màn hình, hẹn giờ khi đang nghe và vuốt trên thanh phát nhỏ. Thử mất mạng khi tự chuyển bài.
 - Trên iOS, xác minh hình và tiếng trong WebKit, thử đổi chiều, kiểm tra quay lại tìm kiếm, điều khiển web, chuyển bài và hẹn giờ khi đang mở ứng dụng. Thử cả iPad lẫn iPhone. Xác minh trình phát web không yêu cầu đăng nhập với video thử đã chọn.
 - Không coi việc build, khởi động mô phỏng hoặc chạy kiểm thử đơn vị là xác nhận phát trực tuyến hoặc chặn quảng cáo thực tế.
+
+## Android 1.0.1
+
+- Với nguồn liên tục trả HTTP 403, kiểm tra ứng dụng dừng sau tối đa hai lần thử mỗi lượt và một lần làm mới nguồn. WebView chỉ mở khi được chọn.
+- Khi đang xem dở, kiểm tra địa chỉ YouTube nhận đúng mã video và số giây, không đưa URL luồng tạm thời sang web.
+- Trên thiết bị có WebView, kiểm tra phát thủ công, toàn màn hình, xoay, Back hai lần, tắt mạng, tải lại và mở ngoài. Kiểm tra không phát đồng thời hai nguồn.
+- Với WebView không khả dụng, kiểm tra có thông báo và vẫn dùng được nút mở ngoài.

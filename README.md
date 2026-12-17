@@ -1,4 +1,4 @@
-# NoAdsNoWorries 1.0.0 • Android và iOS
+# NoAdsNoWorries • Android 1.0.1 và iOS 1.0.0
 
 **Bản thử nghiệm.** Xem [hướng dẫn dành cho iPhone và iPad](IOS.md) để chạy dự án SwiftUI. Phần dưới đây hướng dẫn dùng Android.
 
@@ -7,7 +7,7 @@ Trình xem video độc lập, giao diện tiếng Việt. Bản thử nghiệm 
 ## Cách dùng
 
 1. Mở ứng dụng, nhập từ khóa hoặc dán liên kết video YouTube rồi nhấn nút mũi tên. Nút bảng nhớ tạm ở góc trên bên phải cho phép dán và mở ngay. Cũng có thể chọn **Chia sẻ → NoAdsNoWorries** từ YouTube.
-2. Chạm vào kết quả. Nhấn **Toàn màn hình** để chuyển ngang, hoặc xoay điện thoại khi chế độ tự xoay của hệ thống đang bật. Nhấn Back để thoát toàn màn hình. Chọn độ phân giải nếu có nhiều lựa chọn. Nếu không phát được, chọn **Thử lại** hoặc **Mở bên ngoài**. Khi mở ngoài, ứng dụng đích quyết định việc hiển thị quảng cáo.
+2. Chạm vào kết quả. Nhấn **Toàn màn hình** để chuyển ngang, hoặc xoay điện thoại khi chế độ tự xoay của hệ thống đang bật. Nhấn Back để thoát toàn màn hình. Chọn độ phân giải nếu có nhiều lựa chọn. Nếu không phát được, chọn **Xem trong ứng dụng bằng web**, **Thử lại** hoặc **Mở ngoài**. Khi mở ngoài, ứng dụng đích quyết định việc hiển thị quảng cáo.
 3. Chạm biểu tượng đánh dấu **Lưu video** để giữ liên kết và vị trí xem trên máy. Không tải tệp video. Chạm lại biểu tượng đánh dấu trong mục **Thư viện → Đã lưu** để xóa.
 4. Bật **Cài đặt → SponsorBlock** nếu muốn tự tua qua phần tài trợ đã được cộng đồng đánh dấu. Tính năng này độc lập với quảng cáo được nền tảng phân phối.
 5. Chọn **Cài đặt → Giảm độ trong suốt** để tăng độ tương phản. Ô tìm kiếm, nút dán và thanh điều hướng lấy mẫu hình nền, làm mờ và mô phỏng khúc xạ ở mép. Bảng trống Đã lưu và bảng Cài đặt khi vừa màn hình cũng dùng hiệu ứng này. Các thẻ còn lại dùng lớp sáng và viền. Không chụp nội dung video.
@@ -18,9 +18,15 @@ Trình xem video độc lập, giao diện tiếng Việt. Bản thử nghiệm 
 - Chạm hai lần vào nửa trái hoặc phải để tua 10 giây. Nhấn giữ để phát 2×, thả để trở về tốc độ cũ. Vuốt dọc bên trái chỉnh độ sáng cửa sổ, bên phải chỉnh âm lượng của ứng dụng. Vuốt nhanh xuống giữa video để quay lại. Nút khiên trên toàn màn hình khóa hoặc mở cảm ứng.
 - Dưới video, chọn **＋ Danh sách** để tạo playlist và thêm hoặc bỏ video. Mở video từ kết quả hay playlist để tạo hàng đợi. Dùng **Trước**, **Tiếp** hoặc chọn bài từ **Hàng đợi**. Bật **Tự phát tiếp** trong Cài đặt nếu muốn tự chuyển bài. Thanh phát nhỏ hỗ trợ vuốt ngang, vuốt lên và kéo thanh tua.
 - **Chỉ nghe** tắt track video khi có thể. Một số nguồn ghép sẵn vẫn truyền dữ liệu hình. **Hẹn giờ** có các mốc 5–90 phút, giảm âm lượng trong 30 giây cuối. Tốc độ tùy chỉnh từ 0,25× đến 3×.
-- Chất lượng thủ công được ghi nhớ. Khi dùng chế độ tự động, ưu tiên HLS nếu có. Với nguồn cố định ứng dụng chọn mức khởi đầu theo trạng thái mạng tính phí. Khi hết nguồn dự phòng và gặp 403, ứng dụng thử lấy lại thông tin một lần.
+- Chất lượng thủ công được ghi nhớ. Khi dùng chế độ tự động, ưu tiên HLS nếu có. Với nguồn cố định ứng dụng chọn mức khởi đầu theo trạng thái mạng tính phí. Khi liên tiếp gặp HTTP 403, ứng dụng thử một kiểu luồng khác nếu có, sau đó làm mới thông tin nguồn một lần. Nếu vẫn bị từ chối, ứng dụng dừng thử tự động.
 - **Thư viện** gồm Đã lưu, Lịch sử và các playlist. Lịch sử giữ tối đa 60 video, mục Xem tiếp gợi ý video gần nhất và cho phép tìm thêm theo tên kênh. Chế độ riêng tư ngừng ghi lịch sử và vị trí mới, không xóa mục đã lưu. SponsorBlock có bộ đếm thời lượng đã tua.
 - **Kiểm tra ngay** đọc danh sách phiên bản từ api.github.com. Nếu bật kiểm tra tự động, ứng dụng kiểm tra khi mở Cài đặt. Chọn **Tải từ GitHub** để tự xác nhận tải và cài trong trình duyệt. Bản thử nghiệm không tự cài APK.
+
+## Phát dự phòng trên Android
+
+Khi có lỗi, chạm **Xem trong ứng dụng bằng web** để mở trang YouTube trong Android WebView. Nhấn phát trên trang nếu cần. Ứng dụng gửi liên kết video và mốc thời gian nếu có, sử dụng trình phát của YouTube. Chạm nút quay lại để rời toàn màn hình hoặc trở về trình phát gốc. Nếu trang không tải được, dùng **Tải lại** hoặc **Mở ngoài**.
+
+WebView cần JavaScript và có thể lưu cookie, dữ liệu trang trên máy. Chế độ riêng tư chỉ áp dụng cho lịch sử do ứng dụng quản lý. Chế độ web có thể hiển thị quảng cáo. Khi chuyển sang web, hẹn giờ của trình phát gốc bị tắt. Các chức năng SponsorBlock, hàng đợi, điều khiển nền và đồng bộ vị trí của Media3 không áp dụng cho trang web.
 
 ## Phát nền và cửa sổ nổi
 
