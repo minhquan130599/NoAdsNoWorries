@@ -32,8 +32,8 @@ class MainActivity : ComponentActivity() {
     var videoEdgeToEdge by mutableStateOf(false)
         private set
 
-    fun setPlayerLayout(mode: VideoMode, fullscreen: Boolean) {
-        videoEdgeToEdge = fullscreen && !mini
+    fun setPlayerLayout(mode: VideoMode, immersive: Boolean) {
+        videoEdgeToEdge = immersive && !mini
         val bars = WindowInsetsControllerCompat(window, window.decorView)
         if (videoEdgeToEdge) {
             bars.systemBarsBehavior =
@@ -239,8 +239,16 @@ fun Home(
     var mode by rememberSaveable { mutableStateOf(VideoMode.AUTO) }
     val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
     val fullscreen = video != null && mode.isWide(landscape) && service.failure.isEmpty()
+    var onlyVideo by rememberSaveable(video) { mutableStateOf(false) }
+    val focusAvailable =
+        video != null && service.failure.isEmpty() && !service.soundOnly &&
+            service.playback != null && !activity.mini && mode != VideoMode.DOCKED
+    val focused = onlyVideo && focusAvailable
     val resultsState = rememberLazyListState()
-    LaunchedEffect(mode, fullscreen, activity.mini) { activity.setPlayerLayout(mode, fullscreen) }
+    LaunchedEffect(focusAvailable) { if (!focusAvailable) onlyVideo = false }
+    LaunchedEffect(mode, fullscreen, focused, activity.mini) {
+        activity.setPlayerLayout(mode, fullscreen || focused)
+    }
     LaunchedEffect(service.failure) {
         if (service.failure.isNotEmpty() && mode == VideoMode.FULL) mode = VideoMode.PORTRAIT
     }
@@ -271,7 +279,7 @@ fun Home(
         mode = VideoMode.AUTO
     }
     fun collapse() {
-        mode = mode.back(fullscreen)
+        if (focused) onlyVideo = false else mode = mode.back(fullscreen)
     }
     fun close() {
         mode = VideoMode.AUTO
@@ -363,7 +371,13 @@ fun Home(
                 isSaved,
                 ::toggle,
                 fullscreen,
-                { enter -> mode = if (enter) VideoMode.FULL else VideoMode.PORTRAIT },
+                focused,
+                focusAvailable,
+                { onlyVideo = it },
+                { enter ->
+                    onlyVideo = false
+                    mode = if (enter) VideoMode.FULL else VideoMode.PORTRAIT
+                },
                 ::collapse,
             )
         }

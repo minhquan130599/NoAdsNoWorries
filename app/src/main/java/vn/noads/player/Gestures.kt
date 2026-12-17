@@ -11,7 +11,7 @@ import kotlin.math.abs
 
 @SuppressLint("ClickableViewAccessibility")
 @androidx.annotation.OptIn(UnstableApi::class)
-fun PlayerView.gestures(activity: MainActivity, s: PlaybackService, collapse: () -> Unit) {
+fun PlayerView.gestures(activity: MainActivity, s: PlaybackService) {
     var boosting = false
     var startLevel = 1f
     var startVolume = 1f
@@ -84,22 +84,6 @@ fun PlayerView.gestures(activity: MainActivity, s: PlaybackService, collapse: ()
                     } else if (ratio > .62f && (s.timer == 0 || s.timer > 30)) {
                         s.player.volume = (startVolume + diff).coerceIn(0f, 1f)
                     }
-                    return true
-                }
-
-                override fun onFling(
-                    first: MotionEvent?,
-                    e: MotionEvent,
-                    velocityX: Float,
-                    velocityY: Float,
-                ): Boolean {
-                    if (
-                        first != null &&
-                            first.x / width in 0.38f..0.62f &&
-                            e.y - first.y > height * .2f &&
-                            velocityY > abs(velocityX)
-                    )
-                        collapse()
                     return true
                 }
             },

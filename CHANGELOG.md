@@ -1,5 +1,13 @@
 # NoAdsNoWorries
 
+## 1.5.0 • Chỉ xem (thử nghiệm)
+
+- Vuốt xuống từ giữa khung hình để xem video trên nền đen, không đổi trình phát. Vuốt lên để trở về. Android hỗ trợ thêm nút Back.
+- Chạm một lần để hiện tạm điều khiển. Nút Thu nhỏ vẫn mở thanh phát nhỏ. Các cử chỉ hai bên và thanh tua Android không dùng để mở Chỉ xem.
+- Sửa lỗi Android: vẽ biểu tượng Phát ở mini player không còn đóng video đang tạm dừng.
+- iOS giữ nguyên WKWebView và thẻ video. Chế độ này phụ thuộc cấu trúc trang, không áp dụng cho toàn màn hình do hệ điều hành quản lý.
+- APK thử nghiệm độc lập dùng đuôi `.glass.v150`. Không thay thế bản 1.4.0 hay chuyển dữ liệu tự động.
+
 ## 1.4.0 • Bản thử nghiệm gộp các mốc 1.1–1.4
 
 - Android điều chỉnh độ phân giải trong khi phát, bỏ qua nguồn lỗi và giữ trạng thái riêng tư khi làm mới sau HTTP 403.

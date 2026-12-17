@@ -27,7 +27,7 @@ import kotlinx.coroutines.delay
 
 @androidx.annotation.OptIn(UnstableApi::class)
 @Composable
-fun MiniPlayer(service: PlaybackService, expand: () -> Unit, close: () -> Unit) {
+fun MiniPlayer(service: PlaybackService, expand: () -> Unit, onClose: () -> Unit) {
     val player = service.player
     val clip = service.playback?.clip
     var drag by remember { mutableFloatStateOf(0f) }
@@ -185,7 +185,7 @@ fun MiniPlayer(service: PlaybackService, expand: () -> Unit, close: () -> Unit) 
                                         moveTo(.22f * w, .08f * w)
                                         lineTo(.9f * w, .5f * w)
                                         lineTo(.22f * w, .92f * w)
-                                        close()
+                                        this.close()
                                     },
                                     accent,
                                 )
@@ -193,7 +193,7 @@ fun MiniPlayer(service: PlaybackService, expand: () -> Unit, close: () -> Unit) 
                     }
                 }
                 IconButton(
-                    onClick = close,
+                    onClick = onClose,
                     modifier = Modifier.semantics { contentDescription = "Đóng và dừng video" },
                 ) {
                     Canvas(Modifier.size(17.dp)) {

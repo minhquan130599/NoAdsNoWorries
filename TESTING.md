@@ -1,4 +1,4 @@
-# Kiểm thử NoAdsNoWorries • Android và iOS 1.4.0
+# Kiểm thử NoAdsNoWorries • Android và iOS 1.5.0
 
 ## Tự động
 
@@ -54,3 +54,11 @@ Dùng một video công khai không yêu cầu đăng nhập. Lặp lại với 
 - Đổi video có màu ảnh khác nhau, tắt Dynamic Glass, bật giảm trong suốt và thử lặp một bài. Trên iOS kiểm tra đĩa dừng khi tạm dừng.
 - Xem video, quay lại khám phá và kiểm tra gợi ý. Bật riêng tư giữa lượt tìm kiếm và xóa lịch sử. Mở lại để kiểm tra.
 - Dùng bản cũ hơn được ký bằng cùng khóa để kiểm tra tải từ GitHub. Thử từ chối quyền cài đặt, hủy cài đặt và thử lại. Xác nhận APK đã sửa, khác khóa hoặc khác gói bị từ chối.
+
+
+## Chỉ xem 1.5.0
+
+- Chạy `./gradlew testDebugUnitTest -PfocusUiTest=true` để thêm kiểm thử Robolectric với MainActivity, Compose và Media3. Video giả lập chỉ được đưa vào hàng đợi ở mốc 23,456 giây, không tải hay giải mã. Bài kiểm thử này không xác nhận chất lượng phát hoặc tiếng trên thiết bị thật.
+- Với video ngang và dọc đang phát, kéo xuống từ vùng giữa. Xác nhận nền đen, tâm video trùng tâm màn hình và không cắt hình. Chạm để hiện tạm điều khiển. Vuốt lên, lặp lại với Back trên Android. Kiểm tra không mất tiếng, không phát từ đầu, không nhảy mốc và vẫn giữ tốc độ.
+- Thử kéo ngắn, hủy cảm ứng, kéo chéo, kéo thanh tua, vuốt từ mép trên và chỉnh sáng/âm lượng hai bên. Không thao tác nào được tự bật Chỉ xem. Kiểm tra thêm chế độ khóa cảm ứng, quay ngang, PiP, chế độ Chỉ nghe, trường hợp mất nguồn phát và chuyển bài.
+- Bấm Thu nhỏ ở màn hình xem thường rồi tiếp tục tìm kiếm. Trên iOS, cuộn trang ngoài vùng video, bật Chỉ xem khi đang có đĩa nhạc, thử thoát và kiểm tra trang video vẫn tương tác được.

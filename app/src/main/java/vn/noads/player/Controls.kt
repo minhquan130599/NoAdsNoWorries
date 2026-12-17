@@ -83,7 +83,7 @@ fun ShelfHeader(s: PlaybackService, section: String, change: (String) -> Unit, c
 }
 
 @Composable
-fun Options(s: PlaybackService, clip: Clip) {
+fun Options(s: PlaybackService, clip: Clip, enterFocus: (() -> Unit)?) {
     var panel by remember { mutableStateOf("") }
     var name by remember { mutableStateOf("") }
     val lib = s.library
@@ -98,6 +98,7 @@ fun Options(s: PlaybackService, clip: Clip) {
         }
     }
     Strip {
+        if (enterFocus != null) Pill("Chỉ xem", click = enterFocus)
         Pill("Chỉ nghe", s.soundOnly) { s.audioOnly(!s.soundOnly) }
         if (s.soundOnly) Pill("Lặp bài", s.loop) { s.loopTrack(!s.loop) }
         if (Plan.adjacent(s.queue, clip.id, -1) != null) Pill("Trước") { s.advance(-1) }

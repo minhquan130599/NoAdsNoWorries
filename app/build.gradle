@@ -8,11 +8,12 @@ android {
         applicationId 'vn.noads.player'
         minSdk 26
         targetSdk 35
-        versionCode 140
-        versionName '1.4.0'
+        versionCode 150
+        versionName '1.5.0'
         def preview = providers.gradleProperty('parallelInstall').orNull == 'true'
-        if (preview) applicationIdSuffix '.glass.next'
-        manifestPlaceholders = [appLabel: preview ? 'NoAdsNoWorries 1.4.0' : 'NoAdsNoWorries']
+        def isolated = providers.gradleProperty('isolatedPreview').orNull == 'true'
+        if (preview) applicationIdSuffix (isolated ? '.glass.v150' : '.glass.next')
+        manifestPlaceholders = [appLabel: preview ? 'NoAdsNoWorries 1.5.0' : 'NoAdsNoWorries']
     }
     buildFeatures { compose true; buildConfig true }
     compileOptions {
@@ -21,6 +22,11 @@ android {
         targetCompatibility JavaVersion.VERSION_17
     }
     packaging.resources.excludes += ['META-INF/DEPENDENCIES','META-INF/INDEX.LIST']
+}
+kotlin {
+    compilerOptions {
+        jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
+    }
 }
 dependencies {
     coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.1.5'
@@ -35,4 +41,16 @@ dependencies {
     implementation 'com.github.teamnewpipe:NewPipeExtractor:v0.27.1'
     implementation 'io.coil-kt:coil-compose:2.7.0'
     testImplementation 'junit:junit:4.13.2'
+}
+
+// Optional offline playback fixture: no live requests, emulator or account.
+if (providers.gradleProperty('focusUiTest').orNull == 'true') {
+    android.sourceSets.test.java.srcDir 'src/focusTest/java'
+    android.testOptions.unitTests.includeAndroidResources = true
+    dependencies {
+        testImplementation 'org.robolectric:robolectric:4.14.1'
+    }
+    tasks.withType(Test).configureEach {
+        systemProperty 'robolectric.dependency.repo.url', 'https://repo.maven.apache.org/maven2'
+    }
 }
