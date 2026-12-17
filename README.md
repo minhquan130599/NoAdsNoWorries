@@ -1,4 +1,4 @@
-# NoAdsNoWorries • Android và iOS 1.5.0
+# NoAdsNoWorries • Android 1.5.1 và iOS 1.5.0
 
 **Bản thử nghiệm.** Xem [hướng dẫn dành cho iPhone và iPad](IOS.md) để chạy dự án SwiftUI. Phần dưới đây hướng dẫn dùng Android.
 
@@ -15,14 +15,14 @@ Trình xem video độc lập, giao diện tiếng Việt. Bản thử nghiệm 
 
 ## Chỉ xem · 1.5.0
 
-Khi video đã mở trong trình phát gốc, đặt tay **ở giữa khung video** rồi kéo xuống, hoặc chọn **Chỉ xem** dưới video. Không bắt đầu từ mép trên điện thoại hoặc thanh tua. Kéo nhẹ rồi thả để hủy. Video nằm giữa nền đen, giữ đúng tỷ lệ. Chạm để hiện điều khiển trong khoảng 3 giây. Vuốt lên từ giữa, chọn **Thoát Chỉ xem** hoặc nhấn Back để quay về. Nút **Thu nhỏ** ở màn hình xem bình thường vẫn mở mini player.
+Khi video đã mở trong trình phát gốc, đặt tay **ở giữa khung video** rồi kéo xuống, hoặc chọn **Chỉ xem** dưới video. Không bắt đầu từ mép trên điện thoại hoặc thanh tua. Trên Android, cũng có thể kéo xuống từ phần tiêu đề/thông tin khi phần này đã cuộn hết về đầu. Kéo nhẹ rồi thả để hủy. Video nằm giữa nền đen, giữ đúng tỷ lệ. Chạm để hiện điều khiển trong khoảng 3 giây. Vuốt lên từ giữa, chọn **Thoát Chỉ xem** hoặc nhấn Back để quay về. Nút **Thu nhỏ** ở màn hình xem bình thường vẫn mở mini player.
 
 Không bật khi màn hình bị khóa cảm ứng, khi chỉ nghe, khi dùng PiP hay khi nguồn phát lỗi. Chế độ này không thay đổi trình phát web dự phòng Android.
 
 ## Điều khiển Android 1.5
 
-- Chạm hai lần vào nửa trái hoặc phải để tua 10 giây. Nhấn giữ để phát 2×, thả để trở về tốc độ cũ. Vuốt dọc bên trái chỉnh độ sáng cửa sổ, bên phải chỉnh âm lượng của ứng dụng. Nút khiên trên toàn màn hình khóa hoặc mở cảm ứng.
-- Dưới video, chọn **＋ Danh sách** để tạo playlist và thêm hoặc bỏ video. Mở video từ kết quả hay playlist để tạo hàng đợi. Dùng **Trước**, **Tiếp** hoặc chọn bài từ **Hàng đợi**. Bật **Tự phát tiếp** trong Cài đặt nếu muốn tự chuyển bài. Thanh phát nhỏ hỗ trợ vuốt ngang, vuốt lên và kéo thanh tua.
+- Chạm đúp vùng trống bên trái để lùi 10 giây hoặc bên phải để tiến 10 giây. Thanh tua và các nút trên video giữ chức năng riêng. Nhấn giữ để phát 2×, thả để trở về tốc độ cũ. Vuốt dọc bên trái chỉnh độ sáng cửa sổ, bên phải chỉnh âm lượng của ứng dụng. Nút khiên trên toàn màn hình khóa hoặc mở cảm ứng.
+- Dưới video, chọn **＋ Danh sách** để tạo playlist và thêm hoặc bỏ video. Mở video từ kết quả hay playlist để tạo hàng đợi. Dùng nút bài trước/kế tiếp trên video, **Trước**, **Tiếp** ở bên dưới hoặc chọn bài từ **Hàng đợi**. Bật **Tự phát tiếp** trong Cài đặt nếu muốn tự chuyển bài. Thanh phát nhỏ hỗ trợ vuốt ngang, vuốt lên và kéo thanh tua.
 - **Chỉ nghe** tắt track video khi có thể. Một số nguồn ghép sẵn vẫn truyền dữ liệu hình. **Hẹn giờ** có các mốc 5–90 phút, giảm âm lượng trong 30 giây cuối. Tốc độ tùy chỉnh từ 0,25× đến 3×.
 - Chất lượng thủ công được ghi nhớ. Khi dùng chế độ tự động, ưu tiên HLS nếu có. Với nguồn cố định, ứng dụng chọn mức ban đầu theo mạng tính phí. Khi xem video có thể tua, hai mẫu băng thông liên tiếp có thể dẫn tới đổi mức sau 20 giây. Khi phải chờ tải lâu, ứng dụng có thể hạ mức sớm hơn. Chuyển nguồn có thể ngắt tiếng trong chốc lát. Khi liên tiếp gặp HTTP 403, ứng dụng thử một kiểu luồng khác nếu có, sau đó làm mới thông tin nguồn một lần. Nếu vẫn bị từ chối, ứng dụng dừng thử tự động.
 - **Thư viện** gồm Đã lưu, Lịch sử và các playlist. Lịch sử giữ tối đa 60 video, mục Xem tiếp gợi ý video gần nhất và cho phép tìm thêm theo tên kênh. Chế độ riêng tư ngừng ghi lịch sử và vị trí mới, không xóa mục đã lưu. SponsorBlock có bộ đếm thời lượng đã tua.
@@ -32,7 +32,7 @@ Không bật khi màn hình bị khóa cảm ứng, khi chỉ nghe, khi dùng Pi
 
 ### Quy ước cập nhật Android
 
-Với thẻ vX.Y.Z, đính kèm NoAdsNoWorries-X.Y.Z.apk có SHA-256 trong dữ liệu GitHub Releases. Giới hạn 100 MiB. Mã gói và bộ chứng thư ký phải trùng với bản đang cài, versionCode phải tăng và versionName phải khớp thẻ. Bản thử nghiệm độc lập 1.5.0 có mã gói và khóa debug riêng, không cập nhật đè bản 1.4.0. Dùng khóa phát hành ổn định do chủ dự án quản lý cho kênh chính thức.
+Với thẻ vX.Y.Z, đính kèm NoAdsNoWorries-X.Y.Z.apk có SHA-256 trong dữ liệu GitHub Releases. Giới hạn 100 MiB. Mã gói và bộ chứng thư ký phải trùng với bản đang cài, versionCode phải tăng và versionName phải khớp thẻ. Chỉ kiểm tra bản ổn định; nhánh và pre-release không phải bản cập nhật tự động. Bản 1.5.1 gửi thử dùng kênh **NoAdsNoWorries Preview** riêng (`.glass.preview`). Không thay thế 1.4.0/1.5.0 và không chuyển dữ liệu tự động. Dùng khóa phát hành ổn định do chủ dự án quản lý cho kênh chính thức.
 
 ## Phát dự phòng trên Android
 
@@ -61,7 +61,9 @@ Dùng JDK 17, Android SDK Platform 35, Build Tools 35.0.0 và kết nối tới 
 ./gradlew testDebugUnitTest assembleDebug
 ```
 
-Để tạo bản 1.5.0 cài riêng bên cạnh 1.4.0, dùng `./gradlew assembleDebug -PparallelInstall=true -PisolatedPreview=true` (mã gói `vn.noads.player.glass.v150`, dữ liệu riêng). Không cần gỡ bản cũ.
+Để tạo bản **NoAdsNoWorries Preview** cài riêng, dùng `./gradlew assembleDebug -PparallelInstall=true -PcontinuityPreview=true` (mã gói `vn.noads.player.glass.preview`). Giữ khóa debug riêng trong thư mục Android của người ký (ví dụ đặt `ANDROID_USER_HOME` trỏ đến thư mục riêng), ngoài Git và ngoài bất kỳ gói phát hành nào. Một bản tự build chỉ cài đè được nếu dùng đúng khóa đã ký bản đang cài.
+
+Để tiếp tục kênh thử nghiệm cũ `vn.noads.player.glass.v150` khi có khóa ký gốc, dùng `./gradlew assembleDebug -PparallelInstall=true -PisolatedPreview=true`. Không gỡ bản cũ chỉ để khắc phục lỗi chữ ký.
 
 Thêm riêng `-PparallelInstall=true` vào lệnh build để tạo bản cài song song có tên gói `vn.noads.player.glass.next`. Bản này có dữ liệu riêng, không cần gỡ bản 0.3.0 gốc hay bản 0.3.1 có đuôi .preview. Trên Windows dùng gradlew.bat. APK thử nghiệm ở app/build/outputs/apk/debug/app-debug.apk. Bản cài do bạn tự build có khóa ký khác bản thử nghiệm được gửi kèm. Nếu chữ ký khác, Android yêu cầu gỡ bản cũ trước và dữ liệu của ứng dụng sẽ mất. Không dùng khóa debug để phát hành sản phẩm.
 

@@ -4,6 +4,7 @@ import android.annotation.SuppressLint
 import android.provider.Settings
 import android.view.GestureDetector
 import android.view.MotionEvent
+import android.view.ViewConfiguration
 import android.widget.Toast
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.ui.PlayerView
@@ -20,6 +21,14 @@ fun PlayerView.gestures(activity: MainActivity, s: PlaybackService) {
         hint?.cancel()
         hint = Toast.makeText(activity, text, Toast.LENGTH_SHORT).also { it.show() }
     }
+    val config = ViewConfiguration.get(context)
+    val density = resources.displayMetrics.density
+    var doubleTapSide = 0
+    var secondX = 0f
+    var secondY = 0f
+    fun side(e: MotionEvent) = seekTapSide(
+        e.x / density, e.y / density, width / density, height / density, isControllerFullyVisible,
+    )
     val detector =
         GestureDetector(
             activity,
@@ -44,22 +53,36 @@ fun PlayerView.gestures(activity: MainActivity, s: PlaybackService) {
                 }
 
                 override fun onDoubleTap(e: MotionEvent): Boolean {
-                    if (s.player.isCurrentMediaItemSeekable && s.player.duration > 0) {
-                        val forward = e.x > width / 2f
-                        s.player.seekTo(
-                            Plan.seek(
-                                s.player.currentPosition,
-                                s.player.duration,
-                                if (forward) 10000L else -10000L,
-                            )
-                        )
-                        notice(if (forward) "+10 giây" else "−10 giây")
+                    doubleTapSide = side(e)
+                    return true
+                }
+
+                override fun onDoubleTapEvent(e: MotionEvent): Boolean {
+                    when (e.actionMasked) {
+                        MotionEvent.ACTION_DOWN -> {
+                            if (side(e) != doubleTapSide) doubleTapSide = 0
+                            secondX = e.x
+                            secondY = e.y
+                        }
+                        MotionEvent.ACTION_MOVE -> if (
+                            kotlin.math.hypot(e.x - secondX, e.y - secondY) > config.scaledTouchSlop
+                        ) doubleTapSide = 0
+                        MotionEvent.ACTION_UP -> {
+                            val direction = doubleTapSide
+                            doubleTapSide = 0
+                            if (direction != 0 && direction == side(e) &&
+                                e.eventTime - e.downTime < ViewConfiguration.getLongPressTimeout() &&
+                                kotlin.math.hypot(e.x - secondX, e.y - secondY) <= config.scaledTouchSlop &&
+                                s.seekBy(direction * 10_000L)
+                            ) notice(if (direction > 0) "+10 giây" else "−10 giây")
+                        }
+                        else -> doubleTapSide = 0
                     }
                     return true
                 }
 
                 override fun onLongPress(e: MotionEvent) {
-                    if (isAttachedToWindow && s.player.isPlaying) {
+                    if (doubleTapSide == 0 && isAttachedToWindow && s.player.isPlaying) {
                         boosting = true
                         s.player.setPlaybackSpeed(2f)
                         notice("2×")

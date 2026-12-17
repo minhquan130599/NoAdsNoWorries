@@ -7,19 +7,82 @@ import android.content.pm.PackageManager
 import android.os.Build
 import androidx.core.content.FileProvider
 import java.io.File
+import java.io.IOException
 import java.security.MessageDigest
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.*
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import org.json.JSONException
 import org.json.JSONObject
 
 internal const val project = "minhquan130599/NoAdsNoWorries"
 internal const val repo = "https://github.com/$project/releases"
 
+private val stableTag = Regex("""v[0-9]+\.[0-9]+\.[0-9]+""")
+
+internal sealed interface UpdateCheck {
+    data object NoStableRelease : UpdateCheck
+    data object UpToDate : UpdateCheck
+    data object RateLimited : UpdateCheck
+    data object NetworkError : UpdateCheck
+    data object InvalidRelease : UpdateCheck
+    data class HttpError(val status: Int) : UpdateCheck
+    data class Available(val release: Release) : UpdateCheck
+
+    fun message(): String = when (this) {
+        NoStableRelease -> "GitHub chưa có bản phát hành ổn định."
+        UpToDate -> "Không có phiên bản ổn định mới hơn."
+        RateLimited -> "GitHub đang giới hạn lượt kiểm tra. Hãy thử lại sau."
+        NetworkError -> "Không kết nối được GitHub. Hãy kiểm tra mạng rồi thử lại."
+        InvalidRelease -> "Bản phát hành thiếu APK hoặc SHA-256 hợp lệ."
+        is HttpError -> "GitHub trả về lỗi HTTP $status. Hãy thử lại sau."
+        is Available -> "Đã có ${release.tag} · ${release.size / 1048576} MB"
+    }
+
+    companion object {
+        fun from(
+            code: Int,
+            rateLimited: Boolean,
+            installed: String,
+            readBody: () -> String,
+        ): UpdateCheck = when {
+            code == 404 -> NoStableRelease
+            code == 429 || (code == 403 && rateLimited) -> RateLimited
+            code !in 200..299 -> HttpError(code)
+            else -> try {
+                val json = JSONObject(readBody())
+                val tag = json.getString("tag_name")
+                when {
+                    !stableTag.matches(tag) || json.optBoolean("draft") || json.optBoolean("prerelease") ->
+                        InvalidRelease
+                    !Plan.newer(tag, installed) -> UpToDate
+                    else -> {
+                        val assets = json.getJSONArray("assets")
+                        (0 until assets.length()).asSequence()
+                            .mapNotNull { assets.optJSONObject(it) }
+                            .map {
+                                Release(
+                                    tag,
+                                    it.optString("browser_download_url"),
+                                    it.optString("digest"),
+                                    it.optLong("size"),
+                                )
+                            }
+                            .firstOrNull { it.valid() }
+                            ?.let(::Available) ?: InvalidRelease
+                    }
+                }
+            } catch (e: JSONException) {
+                InvalidRelease
+            }
+        }
+    }
+}
+
 internal data class Release(val tag: String, val url: String, val hash: String, val size: Long) {
     fun valid() =
-        Regex("""v[0-9]+\.[0-9]+\.[0-9]+""").matches(tag) &&
+        stableTag.matches(tag) &&
             url == "$repo/download/$tag/NoAdsNoWorries-${tag.drop(1)}.apk" &&
             Regex("sha256:[a-f0-9]{64}").matches(hash) &&
             size in 1..104857600L
@@ -60,29 +123,28 @@ internal object Updates {
     private val client =
         OkHttpClient.Builder().followSslRedirects(false).callTimeout(3, TimeUnit.MINUTES).build()
 
-    suspend fun latest() =
+    private val metadata = client.newBuilder()
+        .callTimeout(15, TimeUnit.SECONDS)
+        .followRedirects(false)
+        .build()
+
+    suspend fun latest(): UpdateCheck =
         withContext(Dispatchers.IO) {
-            val request =
-                Request.Builder()
-                    .url("https://api.github.com/repos/$project/releases/latest")
-                    .build()
-            client.newCall(request).execute().use { r ->
-                check(r.isSuccessful)
-                val json = JSONObject(r.body!!.string())
-                val tag = json.getString("tag_name")
-                if (!Plan.newer(tag, BuildConfig.VERSION_NAME)) return@withContext null
-                val assets = json.getJSONArray("assets")
-                (0 until assets.length())
-                    .map { assets.getJSONObject(it) }
-                    .map {
-                        Release(
-                            tag,
-                            it.optString("browser_download_url"),
-                            it.optString("digest"),
-                            it.optLong("size"),
-                        )
-                    }
-                    .firstOrNull { it.valid() } ?: throw IllegalArgumentException()
+            val request = Request.Builder()
+                .url("https://api.github.com/repos/$project/releases/latest")
+                .header("Accept", "application/vnd.github+json")
+                .build()
+            try {
+                metadata.newCall(request).execute().use { response ->
+                    UpdateCheck.from(
+                        response.code,
+                        response.header("X-RateLimit-Remaining") == "0" ||
+                            response.header("Retry-After") != null,
+                        BuildConfig.VERSION_NAME,
+                    ) { response.body?.string().orEmpty() }
+                }
+            } catch (e: IOException) {
+                UpdateCheck.NetworkError
             }
         }
 

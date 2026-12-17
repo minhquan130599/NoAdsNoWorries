@@ -1,5 +1,13 @@
 # NoAdsNoWorries
 
+## Android 1.5.1 • Bản sửa lỗi (build 152)
+
+- Khi phần tiêu đề/thông tin bên dưới video đã cuộn hết về đầu, kéo xuống thêm để bật Chỉ xem. Cuộn bình thường, kéo ngắn hoặc bắt đầu từ mép hệ thống không bật chế độ.
+- Nút bài trước và bài tiếp theo trên video dùng cùng hàng đợi với các nút bên dưới. Không có bài kế cận thì nút tương ứng bị tắt.
+- Chạm đúp vùng trống bên trái/phải tua lùi/tiến 10 giây. Nút phát ở giữa và thanh tua vẫn hoạt động bình thường.
+- Kiểm tra cập nhật phân biệt GitHub chưa có bản ổn định, giới hạn lượt kiểm tra, lỗi kết nối và APK không hợp lệ. Tiếp tục xác minh SHA-256, phiên bản, mã gói và chữ ký.
+- APK **NoAdsNoWorries Preview** dùng mã gói riêng `.glass.preview` và khóa debug dành riêng cho kênh này. Cài song song với 1.4.0/1.5.0, không cần gỡ và không chuyển dữ liệu tự động. Không đổi iOS hay trình phát web.
+
 ## 1.5.0 • Chỉ xem (thử nghiệm)
 
 - Vuốt xuống từ giữa khung hình để xem video trên nền đen, không đổi trình phát. Vuốt lên để trở về. Android hỗ trợ thêm nút Back.

@@ -101,8 +101,8 @@ fun Options(s: PlaybackService, clip: Clip, enterFocus: (() -> Unit)?) {
         if (enterFocus != null) Pill("Chỉ xem", click = enterFocus)
         Pill("Chỉ nghe", s.soundOnly) { s.audioOnly(!s.soundOnly) }
         if (s.soundOnly) Pill("Lặp bài", s.loop) { s.loopTrack(!s.loop) }
-        if (Plan.adjacent(s.queue, clip.id, -1) != null) Pill("Trước") { s.advance(-1) }
-        if (Plan.adjacent(s.queue, clip.id, 1) != null) Pill("Tiếp") { s.advance() }
+        if (s.adjacent(-1) != null) Pill("Trước") { s.advance(-1) }
+        if (s.adjacent(1) != null) Pill("Tiếp") { s.advance() }
         if (s.queue.isNotEmpty()) Pill("Hàng đợi · ${s.queue.size}") { panel = "Hàng đợi" }
     }
     if (panel.isNotEmpty())
@@ -206,16 +206,9 @@ fun Preferences(s: PlaybackService) {
             release = null
             status = "Đang kiểm tra…"
             try {
-                release = Updates.latest()
-                status =
-                    release?.let { "Đã có ${it.tag} · ${it.size/1048576} MB" }
-                        ?: "Không có phiên bản ổn định mới hơn"
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                status =
-                    if (e is IllegalArgumentException) "Bản mới thiếu APK hoặc SHA-256 hợp lệ"
-                    else "Không kết nối được GitHub"
+                val result = Updates.latest()
+                release = (result as? UpdateCheck.Available)?.release
+                status = result.message()
             } finally {
                 busy = false
             }

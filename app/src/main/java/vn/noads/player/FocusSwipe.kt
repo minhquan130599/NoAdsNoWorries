@@ -2,6 +2,17 @@ package vn.noads.player
 
 import kotlin.math.abs
 
+/** Seek taps use the side panels. Leave the edges, center controls and scrub bar alone. */
+internal fun seekTapSide(x: Float, y: Float, width: Float, height: Float, controls: Boolean): Int {
+    val bottom = if (controls) 64f else 16f
+    if (x < 24f || x >= width - 24f || y < 24f || y >= height - bottom) return 0
+    return when {
+        x < width * .38f -> -1
+        x > width * .62f -> 1
+        else -> 0
+    }
+}
+
 /** Geometry is frozen at DOWN. Distances are in dp, independent of density and layout animation. */
 internal class FocusSwipe(private val focused: Boolean, height: Float) {
     private val threshold = (.22f * height).coerceIn(42f, 86f)

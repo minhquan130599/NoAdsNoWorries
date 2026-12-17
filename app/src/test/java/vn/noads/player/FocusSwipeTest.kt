@@ -50,4 +50,16 @@ class FocusSwipeTest {
         assertTrue(enter.progress(32f) in 0.1f..0.5f)
         assertEquals(1f, enter.progress(32f) + exit.progress(-32f), .001f)
     }
+    @Test fun doubleTapSeekKeepsControlsAndSystemEdgesSeparate() {
+        fun side(x: Float, y: Float = 85f, controls: Boolean = true) =
+            seekTapSide(x, y, 400f, 225f, controls)
+        assertEquals(-1, side(80f))
+        assertEquals(1, side(320f))
+        assertEquals(0, side(200f))
+        assertEquals(0, side(12f))
+        assertEquals(0, side(389f))
+        assertEquals(0, side(80f, 12f))
+        assertEquals(0, side(80f, 180f))
+        assertEquals(-1, side(80f, 180f, controls = false))
+    }
 }

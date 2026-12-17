@@ -6,6 +6,7 @@ import android.view.ViewConfiguration
 import android.widget.FrameLayout
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.ui.PlayerView
+import androidx.media3.ui.PlayerControlView
 import kotlin.math.hypot
 
 /**
@@ -15,6 +16,16 @@ import kotlin.math.hypot
 @androidx.annotation.OptIn(UnstableApi::class)
 internal class WatchFrame(context: Context) : FrameLayout(context) {
     val video = PlayerView(context).also { addView(it, LayoutParams(-1, -1)) }
+    fun bindQueue(service: PlaybackService) {
+        val controls = video.findViewById<PlayerControlView>(androidx.media3.ui.R.id.exo_controller)
+        if (video.useController) {
+            // Observe queue/activeId in AndroidView.update and refresh native button availability.
+            val queue = service.watchControls
+            queue.updateQueue()
+            if (controls.player !== queue) controls.player = queue
+        }
+    }
+
     // In Media3 1.6.1 setFullscreenButtonState also invokes the button listener.
     // Record the layout first, so a rotation cannot masquerade as a user click.
     var layoutFullscreen = false

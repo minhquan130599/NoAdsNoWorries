@@ -61,8 +61,19 @@ class PlaybackService : MediaSessionService() {
         suppressHistory = true
     }
 
+    internal fun seekBy(delta: Long): Boolean {
+        val duration = player.duration
+        if (duration <= 0 || !player.isCurrentMediaItemSeekable) return false
+        player.seekTo(Plan.seek(player.currentPosition, duration, delta))
+        return true
+    }
+
+    internal fun adjacent(step: Int) = Plan.adjacent(queue, activeId, step)
+
+    internal val watchControls by lazy { QueueControls(this) }
+
     fun advance(step: Int = 1) {
-        val next = Plan.adjacent(queue, activeId, step) ?: return
+        val next = adjacent(step) ?: return
         open(
             next,
             readClips(prefs).any { it.id == next },

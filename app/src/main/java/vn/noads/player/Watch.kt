@@ -102,7 +102,14 @@ fun Watch(
                 }
                 Spacer(Modifier.height(compact))
                 Column(
-                    Modifier.verticalScroll(detailsScroll)
+                    Modifier.fillMaxWidth()
+                        .detailsPull(
+                            enabled = focusAvailable && !locked,
+                            height = compact.value,
+                            onDrag = { drag = it },
+                            enter = { focusChange(true) },
+                        )
+                        .verticalScroll(detailsScroll)
                         .padding(horizontal = 16.dp, vertical = 18.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
@@ -317,6 +324,7 @@ fun Watch(
                         if (service.soundOnly) android.view.View.INVISIBLE
                         else android.view.View.VISIBLE
                     view.useController = !activity.mini && !locked
+                    frame.bindQueue(service)
                     view.keepScreenOn = playing && !activity.mini
                 },
                 onReset = null,

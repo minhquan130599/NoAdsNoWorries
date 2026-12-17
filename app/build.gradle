@@ -8,12 +8,16 @@ android {
         applicationId 'vn.noads.player'
         minSdk 26
         targetSdk 35
-        versionCode 151
-        versionName '1.5.0'
+        versionCode 152
+        versionName '1.5.1'
         def preview = providers.gradleProperty('parallelInstall').orNull == 'true'
         def isolated = providers.gradleProperty('isolatedPreview').orNull == 'true'
-        if (preview) applicationIdSuffix (isolated ? '.glass.v150' : '.glass.next')
-        manifestPlaceholders = [appLabel: preview ? 'NoAdsNoWorries 1.5.0' : 'NoAdsNoWorries']
+        def continuity = providers.gradleProperty('continuityPreview').orNull == 'true'
+        if (continuity && (!preview || isolated)) {
+            throw new GradleException('Use -PcontinuityPreview=true with -PparallelInstall=true, without -PisolatedPreview.')
+        }
+        if (preview) applicationIdSuffix (continuity ? '.glass.preview' : (isolated ? '.glass.v150' : '.glass.next'))
+        manifestPlaceholders = [appLabel: continuity ? 'NoAdsNoWorries Preview' : (preview ? 'NoAdsNoWorries 1.5.1' : 'NoAdsNoWorries')]
     }
     buildFeatures { compose true; buildConfig true }
     compileOptions {

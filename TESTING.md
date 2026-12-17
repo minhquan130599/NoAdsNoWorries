@@ -1,4 +1,4 @@
-# Kiểm thử NoAdsNoWorries • Android và iOS 1.5.0
+# Kiểm thử NoAdsNoWorries • Android 1.5.1 và iOS 1.5.0
 
 ## Tự động
 
@@ -62,3 +62,11 @@ Dùng một video công khai không yêu cầu đăng nhập. Lặp lại với 
 - Với video ngang và dọc đang phát, kéo xuống từ vùng giữa. Xác nhận nền đen, tâm video trùng tâm màn hình và không cắt hình. Chạm để hiện tạm điều khiển. Vuốt lên, lặp lại với Back trên Android. Kiểm tra không mất tiếng, không phát từ đầu, không nhảy mốc và vẫn giữ tốc độ.
 - Thử kéo ngắn, hủy cảm ứng, kéo chéo, kéo thanh tua, vuốt từ mép trên và chỉnh sáng/âm lượng hai bên. Không thao tác nào được tự bật Chỉ xem. Kiểm tra thêm chế độ khóa cảm ứng, quay ngang, PiP, chế độ Chỉ nghe, trường hợp mất nguồn phát và chuyển bài.
 - Bấm Thu nhỏ ở màn hình xem thường rồi tiếp tục tìm kiếm. Trên iOS, cuộn trang ngoài vùng video, bật Chỉ xem khi đang có đĩa nhạc, thử thoát và kiểm tra trang video vẫn tương tác được.
+
+
+## Android 1.5.1
+
+- Từ khu vực tiêu đề/thông tin, thử cuộn bình thường và kéo xuống tiếp khi về đầu trong cùng một cử chỉ. Xác nhận chỉ bật Chỉ xem nếu phần kéo dư đủ dài. Thử kéo từ mép, kéo ngắn và hủy giữa cử chỉ.
+- Bắt đầu phát từ danh sách có ít nhất ba video. Thử nút trước/sau trên video, rồi so với các nút tương ứng bên dưới. Video đầu không có bài trước, video cuối không có bài kế. Link mở riêng không tự tạo hàng đợi.
+- Với video có thể tua, chạm đúp vùng trống bên trái/phải, cả khi hiện hay ẩn điều khiển. Tua đúng 10 giây hoặc tới đầu/cuối nếu còn ít hơn. Chạm nút giữa vẫn phát/tạm dừng và thao tác trên thanh tua không đổi.
+- Kiểm tra cập nhật với GitHub chỉ có pre-release, tắt mạng và với bản ổn định mới hợp lệ. Phân biệt các thông báo; không cài APK sai mã gói hoặc sai chữ ký.
