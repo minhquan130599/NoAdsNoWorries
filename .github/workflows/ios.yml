@@ -1,7 +1,7 @@
 name: iOS validation
 on:
   push:
-    branches: ['preview/v1.0.0']
+    branches: ['preview/v1.0.0', 'preview/v1.5.0']
     paths: ['ios/**', '.github/workflows/ios.yml']
 concurrency:
   group: ios-validation-${{ github.ref }}
@@ -41,6 +41,21 @@ jobs:
         with:
           name: NoAdsNoWorries-iOS-Simulator
           path: NoAdsNoWorries-Simulator.zip
+          if-no-files-found: error
+
+      - name: Package unsigned device build (requires personal code signing)
+        run: |
+          set -eu
+          mkdir -p "$RUNNER_TEMP/unsigned/Payload"
+          app="$RUNNER_TEMP/out/Debug-iphoneos/NoAdsNoWorries.app"
+          test "$(plutil -extract DTPlatformName raw "$app/Info.plist")" = iphoneos
+          xcrun lipo "$app/NoAdsNoWorries" -verify_arch arm64
+          ditto "$app" "$RUNNER_TEMP/unsigned/Payload/NoAdsNoWorries.app"
+          ditto -c -k --keepParent "$RUNNER_TEMP/unsigned/Payload" NoAdsNoWorries-iPhone-unsigned.ipa
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NoAdsNoWorries-iPhone-unsigned
+          path: NoAdsNoWorries-iPhone-unsigned.ipa
           if-no-files-found: error
 
       - name: Launch in iPhone Simulator

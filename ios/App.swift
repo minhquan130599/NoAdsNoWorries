@@ -45,11 +45,13 @@ struct Home: View {
     @State private var album: UIImage?
     @State private var hue: Color?
     @State private var music = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     private var accent: Color { dynamic ? (hue ?? skin.colors[2]) : skin.colors[2] }
     private var glow: Color { dynamic ? (hue ?? skin.colors[0]) : skin.colors[0] }
     var body: some View {
         ZStack {
             LinearGradient(colors:[glow.opacity(0.6),.black,skin.colors[1].opacity(0.6)], startPoint:.topTrailing,endPoint:.bottomLeading).ignoresSafeArea()
+            Color.black.opacity(model.onlyVideo ? 1 : Double(model.pull)).ignoresSafeArea()
             GeometryReader { geo in
                 VStack(spacing:10) {
                     if model.active == nil || model.mini {
@@ -64,23 +66,31 @@ struct Home: View {
                         else { settings }
                     }
                     if let item = model.active {
-                        HStack {
-                            Button { model.mini.toggle() } label: { Image(systemName:model.mini ? "chevron.up":"chevron.down").padding(8) }.accessibilityLabel(model.mini ? "Mở rộng":"Thu nhỏ")
-                            Text(item.title).font(.subheadline.bold()).lineLimit(1)
-                            Spacer()
-                            Button { model.shelf.toggle(item) } label: {
-                                Image(systemName:model.shelf.saved.contains(where:{$0.id==item.id}) ? "bookmark.fill":"bookmark")
-                            }.accessibilityLabel("Lưu video")
-                            Button { model.close() } label: { Image(systemName:"xmark").padding(8) }.accessibilityLabel("Đóng video")
-                        }
-                        if !model.mini && music && geo.size.height > 500 {
-                            Disc(art:album, accent:accent, playing:model.playing)
-                                .frame(height:min(geo.size.height*0.22,158))
+                        if !model.onlyVideo {
+                            HStack {
+                                Button { model.mini.toggle() } label: { Image(systemName:model.mini ? "chevron.up":"chevron.down").padding(8) }.accessibilityLabel(model.mini ? "Mở rộng":"Thu nhỏ")
+                                Text(item.title).font(.subheadline.bold()).lineLimit(1)
+                                Spacer()
+                                Button { model.shelf.toggle(item) } label: {
+                                    Image(systemName:model.shelf.saved.contains(where:{$0.id==item.id}) ? "bookmark.fill":"bookmark")
+                                }.accessibilityLabel("Lưu video")
+                                Button { model.close() } label: { Image(systemName:"xmark").padding(8) }.accessibilityLabel("Đóng video")
+                            }
+                            if !model.mini && music && geo.size.height > 500 {
+                                Disc(art:album, accent:accent, playing:model.playing)
+                                    .frame(height:min(geo.size.height*0.22,158))
+                            }
                         }
                         WebSurface(view:model.player)
                             .frame(height:model.mini ? min(geo.size.height*0.26,185) : nil)
-                            .clipShape(RoundedRectangle(cornerRadius:18))
-                        if !model.mini { controls(item) }
+                            .clipShape(RoundedRectangle(cornerRadius: model.onlyVideo ? 0 : 18))
+                            .allowsHitTesting(!model.onlyVideo)
+                            .overlay {
+                                if model.onlyVideo { FocusControls(model: model) }
+                            }
+                            .offset(y: reduceMotion ? 0 : model.pull * min(geo.size.height * 0.15, 90))
+                            .zIndex(1)
+                        if !model.mini && !model.onlyVideo { controls(item).opacity(1 - Double(model.pull)) }
                     }
                     if model.active == nil || model.mini {
                         HStack {
@@ -95,8 +105,14 @@ struct Home: View {
                         }.modifier(Glass())
                     }
                 }.frame(maxHeight:.infinity,alignment:.top)
-            }.padding(.horizontal,14).padding(.vertical,6)
+            }
+            .padding(.horizontal, model.onlyVideo ? 0 : 14)
+            .padding(.vertical, model.onlyVideo ? 0 : 6)
+            .ignoresSafeArea(.container, edges: model.onlyVideo ? .all : [])
         }.tint(accent)
+        .statusBarHidden(model.onlyVideo)
+        .persistentSystemOverlays(model.onlyVideo ? .hidden : .automatic)
+        .animation(reduceMotion ? nil : .easeInOut(duration:0.22), value:model.onlyVideo)
         .animation(.easeInOut(duration:0.35),value:accent)
         .animation(.easeInOut(duration:0.25),value:music)
         .animation(.easeInOut(duration:0.25),value:model.mini)
@@ -201,6 +217,7 @@ struct Home: View {
     private func controls(_ item:Video) -> some View {
         ScrollView(.horizontal,showsIndicators:false){
             HStack(spacing:18){
+                Button("Chỉ xem") { model.enterFocus() }
                 Button(music ? "Ẩn đĩa" : "Đĩa nhạc"){music.toggle()}
                 Button("Tải lại"){model.player.reload()}
                 Button("−10s"){ model.command("v.currentTime=Math.max(0,v.currentTime-10)") }
@@ -247,7 +264,7 @@ struct Home: View {
                     Text("Bộ lọc web giới hạn yêu cầu tới một số mạng quảng cáo bên thứ ba. SponsorBlock gửi mã video tới sponsor.ajay.app để tua qua phần tài trợ được đánh dấu. Trình phát web YouTube có thể hiển thị quảng cáo.").font(.footnote)
                 }.modifier(Glass())
                 Link("Kiểm tra bản mới",destination:URL(string:"https://github.com/minhquan130599/NoAdsNoWorries/releases")!)
-                Text("NoAdsNoWorries 1.4.0").font(.caption)
+                Text("NoAdsNoWorries 1.5.0").font(.caption)
             }
         }
     }
@@ -339,6 +356,57 @@ private struct Disc: View {
             }.aspectRatio(1,contentMode:.fit).rotationEffect(.degrees(previous+(playing ? context.date.timeIntervalSince(base)*25 : 0)))
         }.onChange(of:playing){ value in
             if value { base=Date() } else { previous += Date().timeIntervalSince(base)*25 }
+        }
+    }
+}
+
+private struct FocusControls: View {
+    @ObservedObject var model: Studio
+    @State private var visible = false
+    @State private var timer = 0
+    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
+
+    var body: some View {
+        GeometryReader { geo in
+            ZStack {
+                Color.clear
+                    .contentShape(Rectangle())
+                    .onTapGesture { visible.toggle(); timer += 1 }
+                    .gesture(DragGesture(minimumDistance: 15).onEnded { value in
+                        let start = value.startLocation
+                        guard start.y >= 24, start.y < geo.size.height - 20,
+                              (0.38...0.62).contains(start.x / max(geo.size.width, 1)) else { return }
+                        if FocusSwipe.finish(dx: value.translation.width, dy: value.translation.height,
+                                             height: geo.size.height, exiting: true) {
+                            model.leaveFocus()
+                        }
+                    })
+                    .accessibilityLabel("Chỉ xem")
+                    .accessibilityAction(.escape) { model.leaveFocus() }
+                if visible || voiceOver {
+                    HStack(spacing: 22) {
+                        Button { model.leaveFocus() } label: {
+                            Image(systemName:"arrow.down.right.and.arrow.up.left").frame(width:44, height:44)
+                        }.accessibilityLabel("Thoát Chỉ xem")
+                        Button { model.command("v.currentTime=Math.max(0,v.currentTime-10)"); timer += 1 } label: {
+                            Image(systemName:"gobackward.10").frame(width:44,height:44)
+                        }.accessibilityLabel("Lùi 10 giây")
+                        Button { model.command("if(v.paused){v.play()}else{v.pause()}"); timer += 1 } label: {
+                            Image(systemName:model.playing ? "pause.fill":"play.fill").frame(width:44,height:44)
+                        }.accessibilityLabel(model.playing ? "Tạm dừng":"Phát")
+                        Button { model.command("v.currentTime+=10"); timer += 1 } label: {
+                            Image(systemName:"goforward.10").frame(width:44,height:44)
+                        }.accessibilityLabel("Tiến 10 giây")
+                    }
+                    .font(.title2).foregroundStyle(.white)
+                    .padding(8).background(.black.opacity(0.65), in: Capsule())
+                }
+            }
+            .task(id: timer) {
+                guard visible else { return }
+                do { try await Task.sleep(nanoseconds: 3_000_000_000) } catch { return }
+                if !Task.isCancelled { visible = false }
+            }
         }
     }
 }

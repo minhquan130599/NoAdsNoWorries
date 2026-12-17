@@ -1,5 +1,6 @@
 import SwiftUI
 import WebKit
+import UIKit
 
 struct WebSurface: UIViewRepresentable {
     let view: WKWebView
@@ -8,7 +9,107 @@ struct WebSurface: UIViewRepresentable {
 }
 
 @MainActor
-final class Studio: NSObject, ObservableObject, WKNavigationDelegate {
+final class Studio: NSObject, ObservableObject, WKNavigationDelegate, UIGestureRecognizerDelegate {
+    @Published private(set) var onlyVideo = false
+    @Published private(set) var pull: CGFloat = 0
+    private var videoRect = CGRect.zero
+    private var dragHeight: CGFloat = 0
+    private var focusRequest = 0
+    private lazy var focusPan = UIPanGestureRecognizer(target: self, action: #selector(panVideo(_:)))
+
+    func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
+        guard gestureRecognizer === focusPan, !mini, !onlyVideo, active != nil, !player.isLoading else { return false }
+        let size = player.bounds.size
+        let video = videoRect.applying(CGAffineTransform(scaleX: size.width, y: size.height))
+        let point = focusPan.location(in: player)
+        let delta = focusPan.translation(in: player)
+        let start = CGPoint(x: point.x - delta.x, y: point.y - delta.y)
+        dragHeight = video.height
+        return FocusSwipe.accepts(start: start, in: video, velocity: focusPan.velocity(in: player))
+    }
+
+    @objc private func panVideo(_ gesture: UIPanGestureRecognizer) {
+        let drag = gesture.translation(in: player.window)
+        switch gesture.state {
+        case .began, .changed:
+            pull = min(1, max(0, drag.y / max(120, dragHeight)))
+        case .ended:
+            pull = 0
+            if FocusSwipe.finish(dx: drag.x, dy: drag.y, height: dragHeight, exiting: false) { enterFocus() }
+        default:
+            pull = 0
+        }
+    }
+
+    // Never move or reload the media element. The temporary stylesheet overrides the page's
+    // layout only while the same inline <video> exists. The app owns the transient controls.
+    private static let focusStyle = """
+    (() => {
+      const v = document.querySelector('video');
+      if (!v || !v.videoWidth || !v.isConnected || !document.head) return false;
+      document.getElementById('naw-focus-css')?.remove();
+      document.querySelectorAll('[data-naw-video]').forEach(n => n.removeAttribute('data-naw-video'));
+      v.setAttribute('data-naw-video', '');
+      const s = document.createElement('style');
+      s.id = 'naw-focus-css';
+      s.textContent = `
+        html:has(video[data-naw-video]), body:has(video[data-naw-video]) {
+          background:#000!important; overflow:hidden!important;
+        }
+        body:has(video[data-naw-video]) *:not(video[data-naw-video]) { visibility:hidden!important; }
+        *:has(video[data-naw-video]) {
+          transform:none!important; filter:none!important; perspective:none!important;
+          will-change:auto!important; contain:none!important; clip-path:none!important;
+          opacity:1!important; mask:none!important; content-visibility:visible!important;
+        }
+        body video[data-naw-video] {
+          visibility:visible!important; position:fixed!important; inset:0!important;
+          width:100vw!important; height:100dvh!important; margin:0!important;
+          max-width:none!important; max-height:none!important; transform:none!important;
+          object-fit:contain!important; background:#000!important; z-index:2147483647!important;
+        }
+        video[data-naw-video]::-webkit-media-controls {display:none!important;}
+      `;
+      document.head.appendChild(s);
+      return getComputedStyle(v).position === 'fixed' && getComputedStyle(v).visibility === 'visible';
+    })()
+    """
+    private static let clearStyle = """
+    (() => {
+      document.getElementById('naw-focus-css')?.remove();
+      document.querySelectorAll('[data-naw-video]').forEach(n => n.removeAttribute('data-naw-video'));
+    })()
+    """
+
+    func enterFocus() {
+        guard let id = active?.id, !mini, !onlyVideo, !player.isLoading else { return }
+        focusRequest += 1
+        let request = focusRequest
+        player.evaluateJavaScript(Self.focusStyle) { [weak self] value, _ in
+            guard let self, request == self.focusRequest else { return }
+            guard value as? Bool == true, self.active?.id == id, !self.mini else {
+                self.leaveFocus()
+                self.message = "Hãy phát video trong trang trước khi chọn Chỉ xem."
+                return
+            }
+            self.onlyVideo = true
+        }
+    }
+
+    func leaveFocus() {
+        focusRequest += 1
+        onlyVideo = false
+        pull = 0
+        player.evaluateJavaScript(Self.clearStyle, completionHandler: nil)
+    }
+
+    func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) {
+        if webView === player {
+            videoRect = .zero
+            if onlyVideo { leaveFocus() }
+        }
+    }
+
     @Published var shelf: Shelf = (try? JSONDecoder().decode(Shelf.self, from: UserDefaults.standard.data(forKey: "shelf") ?? Data())) ?? Shelf() {
         didSet { if let data = try? JSONEncoder().encode(shelf) { UserDefaults.standard.set(data, forKey: "shelf") } }
     }
@@ -41,6 +142,10 @@ final class Studio: NSObject, ObservableObject, WKNavigationDelegate {
         installAdFilter()
         search.navigationDelegate = self
         player.navigationDelegate = self
+        focusPan.maximumNumberOfTouches = 1
+        focusPan.delegate = self
+        player.addGestureRecognizer(focusPan)
+        player.scrollView.panGestureRecognizer.require(toFail: focusPan)
         observation = search.observe(\.url, options: [.new]) { [weak self] web, _ in
             Task { @MainActor in
                 guard let self, self.searching, let url = web.url,
@@ -103,6 +208,8 @@ final class Studio: NSObject, ObservableObject, WKNavigationDelegate {
         mini = false
         queue = items
         if active?.id == item.id { return }
+        leaveFocus()
+        videoRect = .zero
         active = item
         playing = false
         recorded = false
@@ -121,6 +228,8 @@ final class Studio: NSObject, ObservableObject, WKNavigationDelegate {
         shelf.positions = [:]
     }
     func close() {
+        leaveFocus()
+        videoRect = .zero
         sponsorTask?.cancel()
         player.pauseAllMediaPlayback(completionHandler: nil)
         player.load(URLRequest(url: URL(string:"about:blank")!))
@@ -157,13 +266,34 @@ final class Studio: NSObject, ObservableObject, WKNavigationDelegate {
         guard !tickBusy, var item = active, !player.isLoading,
               let url = player.url, let page = Video.parse(url.absoluteString) else { return }
         if page.id != item.id {
+            leaveFocus(); videoRect = .zero
             item = page; active = page; recorded = false; lastPosition = -1; loadSponsors()
         }
         tickBusy = true
         defer { tickBusy = false }
-        let script = "(()=>{const v=document.querySelector('video');return v ? [v.currentTime,v.paused,v.ended,document.title] : []})()"
-        guard let data = try? await player.evaluateJavaScript(script) as? [Any], data.count == 4,
-              active?.id == item.id, let t = data[0] as? Double, t.isFinite, t >= 0, t < 604800 else { return }
+        let requestAtTick = focusRequest
+        let script = """
+        (() => {
+          const v = document.querySelector('video');
+          if (!v || !innerWidth || !innerHeight) return [];
+          const r = v.getBoundingClientRect();
+          return [v.currentTime,v.paused,v.ended,document.title,r.x/innerWidth,r.y/innerHeight,
+                  r.width/innerWidth,r.height/innerHeight,v.hasAttribute('data-naw-video')];
+        })()
+        """
+        guard let data = try? await player.evaluateJavaScript(script) as? [Any],
+              active?.id == item.id else { return }
+        guard data.count == 9 else {
+            videoRect = .zero
+            if onlyVideo { leaveFocus() }
+            return
+        }
+        if let x = data[4] as? Double, let y = data[5] as? Double,
+           let w = data[6] as? Double, let h = data[7] as? Double {
+            videoRect = CGRect(x: x, y: y, width: w, height: h)
+        }
+        if onlyVideo && focusRequest == requestAtTick && data[8] as? Bool != true { leaveFocus() }
+        guard let t = data[0] as? Double, t.isFinite, t >= 0, t < 604800 else { return }
         if let title = data[3] as? String, !title.isEmpty, title != "YouTube", item.title != title {
             item.title = title; active = item
         }

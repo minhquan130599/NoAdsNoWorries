@@ -1,6 +1,12 @@
 # NoAdsNoWorries cho iPhone và iPad
 
-Bản thử nghiệm 1.4.0 nhắm iOS và iPadOS 16 trở lên. Mã SwiftUI nằm trong thư mục `ios`. Phần tìm kiếm và phát nhúng trang di động YouTube bằng WebKit. Bộ lọc WebKit áp dụng cho yêu cầu bên thứ ba tới doubleclick.net, googlesyndication.com và googleadservices.com. Trình phát web có thể hiển thị quảng cáo và yêu cầu tương tác để phát. Không có máy chủ trung gian hoặc khóa API riêng.
+Bản thử nghiệm 1.5.0 nhắm iOS và iPadOS 16 trở lên. Mã SwiftUI nằm trong thư mục `ios`. Phần tìm kiếm và phát nhúng trang di động YouTube bằng WebKit. Bộ lọc WebKit áp dụng cho yêu cầu bên thứ ba tới doubleclick.net, googlesyndication.com và googleadservices.com. Trình phát web có thể hiển thị quảng cáo và yêu cầu tương tác để phát. Không có máy chủ trung gian hoặc khóa API riêng.
+
+## Chỉ xem
+
+Khi video đang phát trong trang, vuốt xuống từ giữa hình hoặc chạm **Chỉ xem** ở thanh công cụ. Chạm một lần để hiện nút phát, tua và thoát. Vuốt lên từ giữa màn hình để quay về. Menu thu nhỏ vẫn nằm ở mũi tên xuống trên màn hình xem thường.
+
+Ứng dụng chỉ đổi bố cục và áp dụng kiểu hiển thị tạm thời cho thẻ video đang mở trong WKWebView. Nếu trang không có video nội tuyến phù hợp, hãy phát video trong trang trước rồi thử lại. Trình phát toàn màn hình hệ thống, PiP và giao diện của trang ngoài tầm kiểm soát của ứng dụng có thể hoạt động khác.
 
 ## Chạy trên Simulator
 
@@ -12,6 +18,8 @@ xcrun simctl launch booted vn.noads.player.glass
 ```
 
 ## Chạy trên iPhone thật
+
+Tệp `NoAdsNoWorries-iPhone-unsigned.ipa` nếu xuất từ quy trình CI là gói **chưa ký** cho thiết bị, không cài trực tiếp như bản đã ký. Không gửi thông tin đăng nhập Apple hoặc khóa ký lên kho mã nguồn.
 
 1. Mở `ios/NoAdsNoWorries.xcodeproj` trong Xcode. Chọn target NoAdsNoWorries và phần Signing & Capabilities.
 2. Chọn Team của bạn và đặt Bundle Identifier riêng nếu mã mặc định không khả dụng với Team đó.

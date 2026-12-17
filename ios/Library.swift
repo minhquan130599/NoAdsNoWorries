@@ -63,3 +63,17 @@ extension Shelf {
         return ranked.sorted { $0.1 > $1.1 }.prefix(6).map { $0.0 }
     }
 }
+
+/// Only reserve vertical drags beginning inside the inline video, not the page around it.
+enum FocusSwipe {
+    static func accepts(start: CGPoint, in video: CGRect, velocity: CGPoint) -> Bool {
+        guard video.width > 0, video.height > 64, start.y >= max(24, video.minY + 16),
+              start.y < video.maxY - 44, velocity.y > abs(velocity.x) * 1.25 else { return false }
+        return (0.38...0.62).contains((start.x - video.minX) / video.width)
+    }
+    static func finish(dx: CGFloat, dy: CGFloat, height: CGFloat, exiting: Bool) -> Bool {
+        let required = min(86, max(42, height * 0.22))
+        let distance = exiting ? -dy : dy
+        return distance >= required && distance > abs(dx) * 1.25
+    }
+}
